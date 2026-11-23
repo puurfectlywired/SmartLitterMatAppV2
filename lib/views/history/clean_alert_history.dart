@@ -11,6 +11,9 @@ import '../../services/ammonia_service.dart';
 import '../../widgets/app_bar.dart';
 import '../../widgets/drawer.dart';
 
+//other
+import '../../other/date_formatter.dart';
+
 //////////////////////////////////////////ALERT HISTORY PAGE//////////////////////////////////////////
 class AmmoniaAlertHistoryPage extends StatefulWidget {
   const AmmoniaAlertHistoryPage({super.key});
@@ -168,27 +171,13 @@ class _AmmoniaAlertHistoryPageState extends State<AmmoniaAlertHistoryPage> {
                   ),
                 ),
 
-                // const SizedBox(height: 8),
-
-                // // AMMONIA LEVEL
-                // Text(
-                //   percentIncrease == null
-                //       ? 'Ammonia level exceeded the threshold.'
-                //       : 'Ammonia increased by '
-                //         '${percentIncrease.toStringAsFixed(1)}%',
-                //   style: TextStyle(
-                //     fontSize: 14,
-                //     color: colors.onSurfaceVariant,
-                //   ),
-                // ),
-
                 const SizedBox(height: 10),
 
                 // ALERT DATE
                 Text(
                   timestamp == null
                       ? 'Detected: Date unavailable'
-                      : 'Detected: ${_formatDate(timestamp)}',
+                      : 'Detected: ${formatAppDate(timestamp)}',
                   style: TextStyle(
                     fontSize: 13,
                     color: colors.onSurfaceVariant,
@@ -201,7 +190,7 @@ class _AmmoniaAlertHistoryPageState extends State<AmmoniaAlertHistoryPage> {
                   const SizedBox(height: 5),
 
                   Text(
-                    'Cleaned: ${_formatDate(resolvedAt)}',
+                    'Cleaned: ${formatAppDate(resolvedAt)}',
                     style: TextStyle(
                       fontSize: 13,
                       color: colors.primary,
@@ -214,28 +203,6 @@ class _AmmoniaAlertHistoryPageState extends State<AmmoniaAlertHistoryPage> {
         ],
       ),
     );
-  }
-
-  //////////////////////////////////////////FORMAT DATE//////////////////////////////////////////
-  String _formatDate(DateTime date) {
-
-    final localDate = date.toLocal();
-
-    final year = localDate.year;
-    final month = localDate.month.toString().padLeft(2, '0');
-    final day = localDate.day.toString().padLeft(2, '0');
-
-    final hour = localDate.hour % 12 == 0
-        ? 12
-        : localDate.hour % 12;
-
-    final minute =
-        localDate.minute.toString().padLeft(2, '0');
-
-    final period =
-        localDate.hour >= 12 ? 'PM' : 'AM';
-
-    return '$year-$month-$day  $hour:$minute $period';
   }
 
 

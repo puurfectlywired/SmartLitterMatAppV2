@@ -6,6 +6,9 @@ import '../models/litter_visit_model.dart';
 //services
 import '../services/litter_visit_service.dart';
 
+//other
+import '../other/date_formatter.dart';
+
 //////////////////////////////////////////LATEST VISIT WIDGET//////////////////////////////////////////
 class LatestVisit extends StatefulWidget {
 
@@ -60,34 +63,7 @@ class _LatestVisitState extends State<LatestVisit> {
   }
 
 
-  //////////////////////////////////////////FORMAT TIMESTAMP//////////////////////////////////////////
-  String _formatTimestamp(DateTime timestamp) {
 
-    final date = timestamp.toLocal();
-
-    // FORMAT DATE
-    final month =
-        date.month.toString().padLeft(2, '0');
-
-    final day =
-        date.day.toString().padLeft(2, '0');
-
-    final year = date.year;
-
-    // FORMAT TIME
-    final hour =
-        date.hour % 12 == 0
-            ? 12
-            : date.hour % 12;
-
-    final minute =
-        date.minute.toString().padLeft(2, '0');
-
-    final period =
-        date.hour >= 12 ? 'PM' : 'AM';
-
-    return '$month/$day/$year $hour:$minute$period';
-  }
 
 
   //////////////////////////////////////////BUILD WIDGET//////////////////////////////////////////
@@ -151,7 +127,7 @@ class _LatestVisitState extends State<LatestVisit> {
 
         // DISPLAY MOST RECENT VISIT
         return Text(
-          'Last visit ${_formatTimestamp(visit.timestamp)}',
+          'Last visit: ${formatAppDate(visit.timestamp)}',
           textAlign: TextAlign.center,
           style: widget.style,
         );

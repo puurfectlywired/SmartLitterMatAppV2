@@ -6,7 +6,7 @@ import '../views/home.dart';
 import '../views/profiles_cat/general/all_cat_profiles.dart';
 import '../views/settings/settings.dart';
 import '../views/login.dart';
-import '../views/alerts/all_alerts.dart';
+import '../views/alerts/active_alerts.dart';
 import '../views/guide.dart';
 import '../views/profiles_user/general/account_overview.dart';
 import '../views/history/clean_alert_history.dart';
@@ -246,7 +246,7 @@ class MyDrawer extends StatelessWidget {
 
             ListTile(
               //leading: const Icon(Icons.pets),
-              title: const Text('Alerts'),
+              title: const Text('Active Alerts'),
               onTap: () {
                 Navigator.pushReplacement(
                   context,

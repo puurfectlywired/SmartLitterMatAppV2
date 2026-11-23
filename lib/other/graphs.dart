@@ -14,6 +14,9 @@ import '../services/litter_visit_service.dart';
 //widgets
 import '../widgets/latest_weight.dart';
 
+//other
+import '../other/global_variables.dart';
+
 
 
 
@@ -552,16 +555,19 @@ class _WeeklyVisitsChartState extends State<WeeklyVisitsChart> {
 
 
 
+
   //////////////////////////////////////////GRAPH TIME RANGE DROPDOWN//////////////////////////////////////////
   class GraphRangeDropdown extends StatelessWidget {
 
     final String value;
     final ValueChanged<String> onChanged;
+    final bool includeToday;
 
     const GraphRangeDropdown({
       super.key,
       required this.value,
       required this.onChanged,
+      this.includeToday = false,
     });
 
     @override
@@ -569,7 +575,8 @@ class _WeeklyVisitsChartState extends State<WeeklyVisitsChart> {
 
       final colors = Theme.of(context).colorScheme;
 
-      const ranges = {
+      final ranges = {
+        if (includeToday) 'Today': 'Today',
         '7D': 'Last 7 days',
         '30D': 'Last 30 days',
         '90D': 'Last 90 days',
@@ -608,6 +615,7 @@ class _WeeklyVisitsChartState extends State<WeeklyVisitsChart> {
       );
     }
   }
+
 
 
 
@@ -909,6 +917,7 @@ class _CurrentStatusCardState extends State<CurrentStatusCard> {
 
 
 
+
 //////////////////////////////////////////WEIGHT TREND GRAPH//////////////////////////////////////////
 class WeightTrendCard extends StatefulWidget {
 
@@ -961,6 +970,10 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
 
     // DETERMINE SELECTED TIME RANGE
     switch (selectedRange) {
+
+      case 'Today':
+        numberOfDays = 1;
+        break;
 
       case '30D':
         numberOfDays = 30;
@@ -1034,6 +1047,9 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
 
     switch (selectedRange) {
 
+      case 'Today':
+        return 4;
+
       case '30D':
         return 7;
 
@@ -1052,6 +1068,12 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
   double _getMeasurementX(DateTime timestamp) {
 
     final date = timestamp.toLocal();
+
+    if (selectedRange == 'Today') {
+      return date.hour + date.minute / 60.0 +
+          date.second / 3600.0 +
+          date.millisecond / 3600000.0;
+    }
 
     // USE CALENDAR DAYS TO AVOID DAYLIGHT SAVING ISSUES
     final firstDay = DateTime.utc(
@@ -1108,6 +1130,7 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
               GraphRangeDropdown(
                 value: selectedRange,
                 onChanged: _changeRange,
+                includeToday: true,
               ),
             ],
           ),
@@ -1211,20 +1234,63 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
     final colors = Theme.of(context).colorScheme;
 
     // CREATE GRAPH POINTS
-    final spots = measurements.map((measurement) {
+    final List<FlSpot> spots;
 
-      return FlSpot(
-        _getMeasurementX(measurement.timestamp),
+    if (selectedRange == '7D') {
 
-        measurement.weight,
+      // GROUP MEASUREMENTS BY LOCAL CALENDAR DAY
+      final totals = <int, double>{};
+      final counts = <int, int>{};
+
+      final firstDay = DateTime.utc(
+        startDate.year,
+        startDate.month,
+        startDate.day,
       );
 
-    }).toList();
+      for (final measurement in measurements) {
+        final date = measurement.timestamp.toLocal();
 
-    // GET MINIMUM AND MAXIMUM WEIGHTS
-    final weightData = measurements
-        .map((measurement) => measurement.weight)
-        .toList();
+        final day = DateTime.utc(
+          date.year,
+          date.month,
+          date.day,
+        );
+
+        final dayIndex = day.difference(firstDay).inDays;
+
+        if (dayIndex < 0 || dayIndex >= 7) continue;
+
+        totals[dayIndex] =
+          (totals[dayIndex] ?? 0) +
+          convertWeight(measurement.weight);
+
+        counts[dayIndex] = (counts[dayIndex] ?? 0) + 1;
+      }
+
+      // ONE POINT PER DAY, CENTRED ON THAT CALENDAR DAY
+      spots = totals.keys.map((dayIndex) {
+        return FlSpot(
+          dayIndex + 0.5,
+          totals[dayIndex]! / counts[dayIndex]!,
+        );
+      }).toList()
+        ..sort((a, b) => a.x.compareTo(b.x));
+
+    } else {
+
+      // TODAY AND LONGER RANGES: INDIVIDUAL MEASUREMENTS
+      spots = measurements.map((measurement) {
+        return FlSpot(
+          _getMeasurementX(measurement.timestamp),
+          convertWeight(measurement.weight),
+        );
+      }).toList()
+        ..sort((a, b) => a.x.compareTo(b.x));
+    }
+
+    // GET MINIMUM AND MAXIMUM PLOTTED WEIGHTS
+    final weightData = spots.map((spot) => spot.y).toList();
 
     final minWeight =
         weightData.reduce((a, b) => a < b ? a : b);
@@ -1253,7 +1319,7 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
 
         // WEIGHT UNIT
         Text(
-          'Weight (lb)',
+          'Weight ($weightUnit)',
           style: TextStyle(
             fontSize: 11,
             color: colors.onSurfaceVariant,
@@ -1270,7 +1336,9 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
             LineChartData(
 
               minX: 0,
-              maxX: numberOfDays.toDouble(),
+              maxX: selectedRange == 'Today'
+                  ? 24
+                  : numberOfDays.toDouble(),
 
               minY: minY,
               maxY: maxY,
@@ -1319,7 +1387,7 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
                     getTitlesWidget: (value, meta) {
 
                       return Text(
-                        value.toStringAsFixed(1),
+                        value.toStringAsFixed(weightUnit == 'g' ? 0 : 1),
 
                         style: TextStyle(
                           fontSize: 10,
@@ -1338,6 +1406,31 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
                     interval: _getXInterval(),
 
                     getTitlesWidget: (value, meta) {
+
+                      // TODAY: SHOW TIME OF DAY FROM MIDNIGHT TO MIDNIGHT
+                      if (selectedRange == 'Today') {
+                        if (value < 0 || value > 24) {
+                          return const SizedBox.shrink();
+                        }
+
+                        final hour = value.toInt();
+
+                        final label = hour == 0 || hour == 24
+                            ? '12AM'
+                            : hour == 12
+                                ? '12PM'
+                                : hour < 12
+                                    ? '${hour}AM'
+                                    : '${hour - 12}PM';
+
+                        return Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        );
+                      }
 
                       // ONLY DISPLAY DATES IN RANGE
                       if (value < 0 ||

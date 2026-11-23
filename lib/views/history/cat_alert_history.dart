@@ -9,8 +9,13 @@ import '../../models/weight_alert_model.dart';
 import '../../services/cat_profile_service.dart';
 import '../../services/weight_alert_service.dart';
 
+//widgets
 import '../../widgets/app_bar.dart';
 import '../../widgets/drawer.dart';
+
+//other
+import '../../other/global_variables.dart';
+import '../../other/date_formatter.dart';
 
 //////////////////////////////////////////WEIGHT HISTORY PAGE//////////////////////////////////////////
 class CatAlertHistoryPage extends StatefulWidget {
@@ -290,12 +295,12 @@ class _CatAlertHistoryPageState extends State<CatAlertHistoryPage> {
                 : 'Weight Loss Detected';
 
             final description =
-                'A weight ${isGain ? "gain" : "loss"} of '
-                '${alert.weightChange.abs().toStringAsFixed(1)} lb '
-                'was detected over approximately one week.\n'
-                '${alert.previousWeight.toStringAsFixed(1)} lb'
-                ' → '
-                '${alert.currentWeight.toStringAsFixed(1)} lb';
+              'A weight ${isGain ? "gain" : "loss"} of '
+              '${displayWeight(alert.weightChange.abs())} '
+              'was detected over approximately one week.\n'
+              '${displayWeight(alert.previousWeight)}'
+              ' → '
+              '${displayWeight(alert.currentWeight)}';
 
             return _buildHistoryCard(
               title: title,
@@ -371,22 +376,11 @@ class _CatAlertHistoryPageState extends State<CatAlertHistoryPage> {
 
                 const SizedBox(height: 8),
 
-                // ALERT DESCRIPTION
-                Text(
-                  description,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
                 // DETECTION DATE
                 Text(
                   timestamp == null
                       ? 'Detected: Date unavailable'
-                      : 'Detected: ${_formatDate(timestamp)}',
+                      : 'Detected: ${formatAppDate(timestamp)}',
                   style: TextStyle(
                     fontSize: 13,
                     color: colors.onSurfaceVariant,
@@ -399,7 +393,7 @@ class _CatAlertHistoryPageState extends State<CatAlertHistoryPage> {
                   const SizedBox(height: 5),
 
                   Text(
-                    'Acknowledged: ${_formatDate(resolvedAt)}',
+                    'Acknowledged: ${formatAppDate(resolvedAt)}',
                     style: TextStyle(
                       fontSize: 13,
                       color: colors.primary,
@@ -414,27 +408,6 @@ class _CatAlertHistoryPageState extends State<CatAlertHistoryPage> {
     );
   }
 
-  //////////////////////////////////////////FORMAT DATE//////////////////////////////////////////
-  String _formatDate(DateTime date) {
-
-    final localDate = date.toLocal();
-
-    final year = localDate.year;
-    final month = localDate.month.toString().padLeft(2, '0');
-    final day = localDate.day.toString().padLeft(2, '0');
-
-    final hour = localDate.hour % 12 == 0
-        ? 12
-        : localDate.hour % 12;
-
-    final minute =
-        localDate.minute.toString().padLeft(2, '0');
-
-    final period =
-        localDate.hour >= 12 ? 'PM' : 'AM';
-
-    return '$year-$month-$day  $hour:$minute $period';
-  }
 
   //////////////////////////////////////////EMPTY HISTORY PAGE//////////////////////////////////////////
   Widget _buildEmptyPage({

@@ -12,6 +12,9 @@ import '../../services/cat_report_service.dart';
 import '../../widgets/app_bar.dart';
 import '../../widgets/drawer.dart';
 
+//other
+import '../../other/date_formatter.dart';
+
 //////////////////////////////////////////REPORT HISTORY PAGE//////////////////////////////////////////
 class ReportHistoryPage extends StatefulWidget {
   const ReportHistoryPage({super.key});
@@ -405,7 +408,7 @@ class _ReportHistoryPageState extends State<ReportHistoryPage> {
                   const SizedBox(height: 8),
 
                   Text(
-                    'Saved ${_formatDate(report.generatedAt)}',
+                    'Saved: ${formatAppDate(report.generatedAt)}',
                     style: TextStyle(
                       fontSize: 12,
                       color: colors.primary,

@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'dart:io';
+import 'package:image_cropper/image_cropper.dart';
+import 'package:path_provider/path_provider.dart';
 
 
 //firebase
@@ -19,6 +21,7 @@ import '../../../models/cat_profile_model.dart';
 
 //services
 import '../../../services/cat_profile_service.dart';
+import '../../../services/cat_image_service.dart';
 
 //other
 import '../../../other/graphs.dart';
@@ -345,6 +348,131 @@ class _FullProfilePageState extends State<FullProfilePage> {
 
 
 
+  //////////////////////////////////////////EDIT CAT IMAGE//////////////////////////////////////////
+  Future<void> _editCatImage() async {
+
+    // CHECK THAT CAT HAS AN IMAGE
+    if (cat.imagePath == null ||
+        !cat.imagePath!.startsWith('https://')) {
+      return;
+    }
+
+    try {
+
+      // DOWNLOAD EXISTING IMAGE FROM FIREBASE STORAGE
+      final imageUrl = await CatImageService.getCatImageUrl(cat.id);
+
+      final client = HttpClient();
+
+      late final List<int> imageBytes;
+
+      try {
+        final request = await client.getUrl(Uri.parse(imageUrl));
+        final response = await request.close();
+
+        if (response.statusCode != HttpStatus.ok) {
+          throw Exception('Could not download cat image.');
+        }
+
+        final bytes = <int>[];
+
+        await for (final chunk in response) {
+          bytes.addAll(chunk);
+        }
+
+        imageBytes = bytes;
+
+      } finally {
+        client.close();
+      }
+
+      // SAVE IMAGE TEMPORARILY FOR CROPPER
+      final directory = await getTemporaryDirectory();
+
+      final temporaryFile = File(
+        '${directory.path}/cat_rectangle_${cat.id}.jpg',
+      );
+
+      await temporaryFile.writeAsBytes(imageBytes);
+
+      if (!mounted) return;
+
+      // OPEN RECTANGULAR IMAGE CROPPER
+      final croppedImage = await ImageCropper().cropImage(
+        sourcePath: temporaryFile.path,
+
+        compressFormat: ImageCompressFormat.jpg,
+
+        aspectRatio: const CropAspectRatio(
+          ratioX: 3,
+          ratioY: 2,
+        ),
+
+        uiSettings: [
+
+          IOSUiSettings(
+            title: 'Adjust Photo',
+            aspectRatioLockEnabled: true,
+            resetAspectRatioEnabled: false,
+          ),
+
+          AndroidUiSettings(
+            toolbarTitle: 'Adjust Photo',
+            lockAspectRatio: true,
+          ),
+        ],
+      );
+
+      if (croppedImage == null || !mounted) return;
+
+      // UPLOAD CROPPED IMAGE TO FIREBASE STORAGE
+      final imageUrlUpdated = await CatImageService.uploadCatImage(
+        catId: cat.id,
+        imagePath: croppedImage.path,
+      );
+
+      // UPDATE CAT PROFILE IN FIRESTORE
+      final updatedCat = CatProfile(
+        id: cat.id,
+        name: cat.name,
+        birthday: cat.birthday,
+        breed: cat.breed,
+        sex: cat.sex,
+        weight: cat.weight,
+        imagePath: imageUrlUpdated,
+      );
+
+      await ProfileService.updateProfile(updatedCat);
+
+      // CLEAR PREVIOUS IMAGE CACHE
+      if (cat.imagePath != null) {
+        await NetworkImage(cat.imagePath!).evict();
+      }
+
+      if (!mounted) return;
+
+      // REFRESH FULL PROFILE IMAGE
+      setState(() {
+        cat = updatedCat;
+      });
+
+    } catch (e) {
+
+      debugPrint('ERROR EDITING CAT IMAGE: $e');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not update cat photo.'),
+        ),
+      );
+    }
+  }
+
+
+
+  ////////////////////////////////////////////BUILD PAGE///////////////////////////////////////////
   @override
   Widget build(BuildContext context) {
 
@@ -367,10 +495,13 @@ class _FullProfilePageState extends State<FullProfilePage> {
 
               
               // CAT IMAGE
-              Container(
-                width: double.infinity,
-                height: 250,
-                color: colors.surfaceContainerHighest,
+              GestureDetector(
+                onTap: _editCatImage,
+
+                child: Container(
+                  width: double.infinity,
+                  height: 250,
+                  color: colors.surfaceContainerHighest,
 
                 child: cat.imagePath != null &&
                         cat.imagePath!.startsWith('https://')
@@ -403,8 +534,8 @@ class _FullProfilePageState extends State<FullProfilePage> {
                           color: colors.primary,
                         ),
                       ),
+                  ),
               ),
-
 
               // HAMBURGER MENU
               Positioned(

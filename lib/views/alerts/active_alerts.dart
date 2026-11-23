@@ -19,6 +19,10 @@ import '../../widgets/app_bar.dart';
 import '../../widgets/drawer.dart';
 import '../../widgets/bottom_nav_bar.dart';
 
+//other
+import '../../other/global_variables.dart';
+import '../../other/date_formatter.dart';
+
 
 
 ////////////////////////////////////////////ALERTS PAGE//////////////////////////////////////////
@@ -432,7 +436,7 @@ class _AlertsPageState extends State<AlertsPage> {
 
       // APP BAR
       appBar: const MyAppBar(
-        title: 'Alerts',
+        title: 'Active Alerts',
         showBackButton: false,
       ),
 
@@ -703,27 +707,12 @@ class _AlertsPageState extends State<AlertsPage> {
                           const SizedBox(height: 12),
 
                           // ALERT TIMESTAMP
-                          Row(
-                            children: [
-
-                              Icon(
-                                Icons.access_time_rounded,
-                                size: 15,
-                                color: colors.onSurfaceVariant,
-                              ),
-
-                              const SizedBox(width: 6),
-
-                              Flexible(
-                                child: Text(
-                                  _formatDate(alert.timestamp),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                            ],
+                          Text(
+                            'Detected: ${formatAppDate(alert.timestamp)}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: colors.onSurfaceVariant,
+                            ),
                           ),
                         ],
                       ),
@@ -849,9 +838,9 @@ Widget _buildWeightAlertCard(WeightAlert alert) {
                     const SizedBox(height: 8),
 
                     Text(
-                      '${alert.previousWeight.toStringAsFixed(1)} lb'
-                      ' → '
-                      '${alert.currentWeight.toStringAsFixed(1)} lb',
+                    '${displayWeight(alert.previousWeight)}'
+                    ' → '
+                    '${displayWeight(alert.currentWeight)}',
 
                       style: TextStyle(
                         fontSize: 13,
@@ -862,7 +851,7 @@ Widget _buildWeightAlertCard(WeightAlert alert) {
                     const SizedBox(height: 12),
 
                     Text(
-                      _formatDate(alert.timestamp),
+                      'Detected: ${formatAppDate(alert.timestamp)}',
 
                       style: TextStyle(
                         fontSize: 12,
@@ -1001,9 +990,9 @@ Widget _buildFrequencyAlertCard(FrequencyAlert alert) {
 
                     const SizedBox(height: 12),
 
+                    // ALERT TIMESTAMP
                     Text(
-                      _formatDate(alert.timestamp),
-
+                      'Detected: ${formatAppDate(alert.timestamp)}',
                       style: TextStyle(
                         fontSize: 12,
                         color: colors.onSurfaceVariant,
@@ -1208,28 +1197,6 @@ Widget _buildFrequencyAlertCard(FrequencyAlert alert) {
     }
   }
 
-
-  //////////////////////////////////////////FORMAT DATE//////////////////////////////////////////
-  String _formatDate(DateTime date) {
-
-    final localDate = date.toLocal();
-
-    final year = localDate.year;
-    final month = localDate.month.toString().padLeft(2, '0');
-    final day = localDate.day.toString().padLeft(2, '0');
-
-    final hour = localDate.hour % 12 == 0
-        ? 12
-        : localDate.hour % 12;
-
-    final minute =
-        localDate.minute.toString().padLeft(2, '0');
-
-    final period =
-        localDate.hour >= 12 ? 'PM' : 'AM';
-
-    return '$year-$month-$day  $hour:$minute $period';
-  }
 
   ////////////////////////////////////////////EMPTY PAGE//////////////////////////////////////////
   Widget _buildEmptyPage() {

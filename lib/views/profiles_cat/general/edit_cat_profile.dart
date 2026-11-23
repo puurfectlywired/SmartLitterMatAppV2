@@ -1,6 +1,8 @@
 
 import 'package:flutter/material.dart';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 
 //images
 import 'package:image_picker/image_picker.dart';
@@ -234,28 +236,74 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
 
 
+
   //////////////////////////////////////////SELECT PROFILE PHOTO//////////////////////////////////////////
   Future<void> _selectProfilePhoto() async {
 
+    File? temporaryImage;
+
     try {
 
-      // OPEN PHOTO LIBRARY
-      final XFile? pickedImage = await _picker.pickImage(
-        source: ImageSource.gallery,
-      );
+      String sourcePath;
 
-      if (pickedImage == null) return;
+      // USE THE NEWLY SELECTED PHOTO IF ONE EXISTS
+      if (newImagePath != null) {
 
-      // CROP IMAGE
+        sourcePath = newImagePath!;
+
+      }
+
+      // OTHERWISE DOWNLOAD EXISTING PHOTO FROM FIREBASE
+      else if (widget.cat.imagePath != null &&
+          widget.cat.imagePath!.startsWith('https://')) {
+
+        final imageUrl = widget.cat.imagePath!;
+
+        // DOWNLOAD EXISTING IMAGE
+        final response = await HttpClient()
+            .getUrl(Uri.parse(imageUrl))
+            .then((request) => request.close());
+
+        if (response.statusCode != HttpStatus.ok) {
+          throw Exception('Could not download existing photo.');
+        }
+
+        final bytes = await consolidateHttpClientResponseBytes(response);
+
+        // SAVE TEMPORARILY FOR IMAGE CROPPER
+        final directory = await getTemporaryDirectory();
+
+        temporaryImage = File(
+          '${directory.path}/cat_edit_${widget.cat.id}.jpg',
+        );
+
+        await temporaryImage.writeAsBytes(bytes);
+
+        sourcePath = temporaryImage.path;
+
+      }
+
+      // IF NO PHOTO EXISTS, OPEN PHOTO LIBRARY
+      else {
+
+        final XFile? pickedImage = await _picker.pickImage(
+          source: ImageSource.gallery,
+        );
+
+        if (pickedImage == null) return;
+
+        sourcePath = pickedImage.path;
+      }
+
+      // OPEN IMAGE CROPPER WITH EXISTING PHOTO
       final CroppedFile? croppedImage =
           await ImageCropper().cropImage(
-        sourcePath: pickedImage.path,
+        sourcePath: sourcePath,
 
         compressFormat: ImageCompressFormat.jpg,
 
         uiSettings: [
 
-          // IOS CIRCULAR CROPPER
           IOSUiSettings(
             title: 'Adjust Photo',
             cropStyle: CropStyle.circle,
@@ -263,7 +311,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
             resetAspectRatioEnabled: false,
           ),
 
-          // ANDROID CIRCULAR CROPPER
           AndroidUiSettings(
             toolbarTitle: 'Adjust Photo',
             cropStyle: CropStyle.circle,
@@ -275,7 +322,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
       if (croppedImage == null || !mounted) return;
 
-      // KEEP NEW PHOTO TEMPORARILY UNTIL SAVED
+      // KEEP CROPPED IMAGE TEMPORARILY UNTIL SAVED
       setState(() {
         newImagePath = croppedImage.path;
         selectedImagePath = croppedImage.path;
@@ -283,17 +330,79 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
     } catch (e) {
 
-      debugPrint('ERROR SELECTING PROFILE PHOTO: $e');
+      debugPrint('ERROR EDITING PROFILE PHOTO: $e');
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Could not select profile photo.'),
+          content: Text('Could not edit profile photo.'),
         ),
       );
     }
   }
+
+
+
+  //////////////////////////////////////////CHANGE PROFILE PHOTO//////////////////////////////////////////
+  Future<void> _changeProfilePhoto() async {
+
+    try {
+
+      // OPEN PHOTO LIBRARY
+      final XFile? pickedImage = await _picker.pickImage(
+        source: ImageSource.gallery,
+      );
+
+      if (pickedImage == null) return;
+
+      // CROP NEW PHOTO
+      final CroppedFile? croppedImage =
+          await ImageCropper().cropImage(
+        sourcePath: pickedImage.path,
+
+        compressFormat: ImageCompressFormat.jpg,
+
+        uiSettings: [
+
+          IOSUiSettings(
+            title: 'Adjust Photo',
+            cropStyle: CropStyle.circle,
+            aspectRatioLockEnabled: true,
+            resetAspectRatioEnabled: false,
+          ),
+
+          AndroidUiSettings(
+            toolbarTitle: 'Adjust Photo',
+            cropStyle: CropStyle.circle,
+            lockAspectRatio: true,
+            initAspectRatio: CropAspectRatioPreset.square,
+          ),
+        ],
+      );
+
+      if (croppedImage == null || !mounted) return;
+
+      // PREVIEW NEW PHOTO UNTIL SAVED
+      setState(() {
+        newImagePath = croppedImage.path;
+        selectedImagePath = croppedImage.path;
+      });
+
+    } catch (e) {
+
+      debugPrint('ERROR CHANGING PROFILE PHOTO: $e');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not change profile photo.'),
+        ),
+      );
+    }
+  }
+
 
 
   //////////////////////////////////////////BUILD PAGE//////////////////////////////////////////
@@ -393,33 +502,61 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   ),
 
                   // EDIT PHOTO ICON
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
+                  // Positioned(
+                  //   bottom: 0,
+                  //   right: 0,
 
-                    child: Container(
-                      width: 42,
-                      height: 42,
+                  //   child: Container(
+                  //     width: 42,
+                  //     height: 42,
 
-                      decoration: BoxDecoration(
-                        color: colors.primary,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: colors.surface,
-                          width: 3,
-                        ),
-                      ),
+                  //     decoration: BoxDecoration(
+                  //       color: colors.primary,
+                  //       shape: BoxShape.circle,
+                  //       border: Border.all(
+                  //         color: colors.surface,
+                  //         width: 3,
+                  //       ),
+                  //     ),
 
-                      child: Icon(
-                        Icons.camera_alt,
-                        color: colors.onPrimary,
-                        size: 20,
-                      ),
-                    ),
-                  ),
+                  //     child: Icon(
+                  //       Icons.camera_alt,
+                  //       color: colors.onPrimary,
+                  //       size: 20,
+                  //     ),
+                  //   ),
+                  // ),
                 ],
               ),
             ),
+          ),
+
+          const SizedBox(height: 20),
+
+          // PHOTO OPTIONS
+          Row(
+            children: [
+
+              // EDIT CURRENT PHOTO
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: isSaving ? null : _selectProfilePhoto,
+                  icon: const Icon(Icons.crop, size: 18),
+                  label: const Text('Edit Photo'),
+                ),
+              ),
+
+              const SizedBox(width: 12),
+
+              // CHANGE PHOTO
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: isSaving ? null : _changeProfilePhoto,
+                  icon: const Icon(Icons.photo_library_outlined, size: 18),
+                  label: const Text('Change Photo'),
+                ),
+              ),
+            ],
           ),
 
           const SizedBox(height: 35),
