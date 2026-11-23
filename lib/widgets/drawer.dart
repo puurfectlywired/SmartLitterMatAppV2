@@ -157,7 +157,7 @@ class MyDrawer extends StatelessWidget {
 
             // WEIGHT ALERT BUTTON
             ListTile(
-              title: const Text('Cat Specific Alerts'),    //rename - weight and frequency alerts
+              title: const Text('Weight and Frequency'),    //rename - weight and frequency alerts
               onTap: () {
                 Navigator.pushReplacement(
                   context,

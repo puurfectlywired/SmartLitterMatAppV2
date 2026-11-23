@@ -892,6 +892,7 @@ class _BlePairingPageState extends State<BlePairingPage> {
 
   String? activeRequestId;
   String scanStatus = 'idle';
+  bool isTagPaired = false;
 
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
     scanSubscription;
@@ -906,11 +907,11 @@ class _BlePairingPageState extends State<BlePairingPage> {
 
   String? selectedTagId;
 
-  //temp
   @override
   void initState() {
     super.initState();
     _startFirebaseListener();
+    _checkPairingStatus();
   }
 
 
@@ -997,16 +998,6 @@ class _BlePairingPageState extends State<BlePairingPage> {
             availableTags.clear();
             selectedTagId = null;
           });
-
-          // ScaffoldMessenger.of(context).showSnackBar(
-          //   SnackBar(
-          //     content: Text(
-          //       response.isNotEmpty
-          //           ? response
-          //           : 'BLE scan $status',
-          //     ),
-          //   ),
-          // );
 
         } else {
 
@@ -1141,6 +1132,9 @@ class _BlePairingPageState extends State<BlePairingPage> {
 
             setState(() {
               scanStatus = 'paired';
+              isTagPaired = true;
+              selectedTagId = null;
+              availableTags.clear();
             });
 
           } catch (e) {
@@ -1231,6 +1225,7 @@ void _startFirebaseListener() {
       if (!mounted) return;
 
       setState(() {
+        isTagPaired = false;
         selectedTagId = null;
         availableTags.clear();
         scanStatus = 'idle';
@@ -1245,6 +1240,33 @@ void _startFirebaseListener() {
   }
 
 
+//////////////////////////////////////////CHECK PAIRING STATUS//////////////////////////////////////////
+Future<void> _checkPairingStatus() async {
+
+  final user = FirebaseAuth.instance.currentUser;
+
+  if (user == null) return;
+
+  final snapshot = await FirebaseFirestore.instance
+      .collection('users')
+      .doc(user.uid)
+      .collection('cats')
+      .doc(widget.cat.id)
+      .get();
+
+  if (!mounted) return;
+
+  final data = snapshot.data();
+
+  final status = data?['ble_status'] as String? ?? 'unpaired';
+  final mac = data?['ble_mac'] as String?;
+
+  setState(() {
+    isTagPaired =
+        (status == 'paired' || status == 'connected') &&
+        mac != null;
+  });
+}
 
 
 //////////////////////////////////////////BUILD PAGE///////////////////////////////////
@@ -1361,7 +1383,7 @@ void _startFirebaseListener() {
 
                     Text(
                       'Make sure your tracking tag is powered on '
-                      'and within Bluetooth range of the scanning device.',
+                      'and within range of your Smart Mat.',
 
                       style: TextStyle(
                         fontSize: 14,
@@ -1454,12 +1476,12 @@ void _startFirebaseListener() {
 
                                     const SizedBox(height: 5),
 
-                                    Text(
-                                      'MAC: $bleMac',
-                                      style: TextStyle(
-                                        color: colors.onSurfaceVariant,
-                                      ),
-                                    ),
+                                    // Text(
+                                    //   'MAC: $bleMac',
+                                    //   style: TextStyle(
+                                    //     color: colors.onSurfaceVariant,
+                                    //   ),
+                                    // ),
 
                                     if (bleRssi != null)
                                       Text(
@@ -1506,8 +1528,11 @@ void _startFirebaseListener() {
                   },
                 ),
 
-              //AVAILABLE TAGS
-              Row(
+              // AVAILABLE TAGS AND PAIRING BUTTONS
+              if (!isTagPaired) ...[
+
+                // AVAILABLE TAGS
+                Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
 
@@ -1528,10 +1553,10 @@ void _startFirebaseListener() {
                     ),
                   ),
                 ],
-              ),
-
+                ),
+              ],
+              
               const SizedBox(height: 15),
-
               
               // TAG LIST
               ...availableTags.map((tag) {
@@ -1606,15 +1631,15 @@ void _startFirebaseListener() {
 
                                 const SizedBox(height: 5),
 
-                                Text(
-                                  tag.rssi != null
-                                      ? 'Signal: ${tag.rssi} dBm'
-                                      : 'Signal unavailable',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
+                                // Text(
+                                //   tag.rssi != null
+                                //       ? 'Signal: ${tag.rssi} dBm'
+                                //       : 'Signal unavailable',
+                                //   style: TextStyle(
+                                //     fontSize: 13,
+                                //     color: colors.onSurfaceVariant,
+                                //   ),
+                                // ),
                               ],
                             ),
                           ),

@@ -36,18 +36,21 @@ class AlertsPage extends StatefulWidget {
 ////////////////////////////////////////////ALERTS PAGE STATE//////////////////////////////////////////
 class _AlertsPageState extends State<AlertsPage> {
 
-  // weight alert listener
-  StreamSubscription<List<WeightAlert>>? _weightSubscription;
-  List<WeightAlert> weightAlerts = [];
+  // WEIGHT ALERT LISTENERS
+  final Map<String, StreamSubscription<List<WeightAlert>>>
+      _weightSubscriptions = {};
 
-  // frequency alert listener
-  StreamSubscription<List<FrequencyAlert>>? _frequencySubscription;
-  List<FrequencyAlert> frequencyAlerts = [];
+  final Map<String, List<WeightAlert>> _weightAlertsByCat = {};
 
-  // cat alert loading
+  // FREQUENCY ALERT LISTENERS
+  final Map<String, StreamSubscription<List<FrequencyAlert>>>
+      _frequencySubscriptions = {};
+
+  final Map<String, List<FrequencyAlert>> _frequencyAlertsByCat = {};
+
+  // CAT ALERT LOADING
   String? weightLoadError;
-  bool isLoadingCatAlerts = false;
-  int _catLoadVersion = 0;
+  bool isLoadingCatAlerts = true;
 
   //ammonia alert listener
   StreamSubscription<List<AmmoniaAlert>>? _ammoniaSubscription;
@@ -65,12 +68,20 @@ class _AlertsPageState extends State<AlertsPage> {
   }
 
 
-  ////////////////////////////////////////////DISPOSE//////////////////////////////////////////
+  //////////////////////////////////////////DISPOSE//////////////////////////////////////////
   @override
   void dispose() {
-    _weightSubscription?.cancel();
-    _frequencySubscription?.cancel();
+
+    for (final subscription in _weightSubscriptions.values) {
+      subscription.cancel();
+    }
+
+    for (final subscription in _frequencySubscriptions.values) {
+      subscription.cancel();
+    }
+
     _ammoniaSubscription?.cancel();
+
     super.dispose();
   }
 
@@ -93,6 +104,9 @@ class _AlertsPageState extends State<AlertsPage> {
         catProfiles = profiles;
         isLoading = false;
       });
+
+      // START MONITORING ALL CAT ALERTS
+      _startCatAlertListeners();
 
       // LISTEN FOR AMMONIA ALERTS
       await _ammoniaSubscription?.cancel();
@@ -138,132 +152,94 @@ class _AlertsPageState extends State<AlertsPage> {
 
 
 
-  //////////////////////////////////////////LOAD CAT ALERTS//////////////////////////////////////////
-  Future<void> _loadCatAlerts(String? catId) async {
+  //////////////////////////////////////////START CAT ALERT LISTENERS//////////////////////////////////////////
+  void _startCatAlertListeners() {
 
-    final int loadVersion = ++_catLoadVersion;
+    for (final cat in catProfiles) {
 
-    // CANCEL PREVIOUS CAT LISTENERS
-    await _weightSubscription?.cancel();
-    await _frequencySubscription?.cancel();
+      final catId = cat.id;
 
-    _weightSubscription = null;
-    _frequencySubscription = null;
+      // WEIGHT ALERT LISTENER
+      _weightSubscriptions[catId] =
+          WeightAlertService.watchAlerts(catId).listen(
 
-    if (!mounted || loadVersion != _catLoadVersion) return;
+        (alerts) {
+
+          if (!mounted) return;
+
+          setState(() {
+            _weightAlertsByCat[catId] = alerts;
+          });
+        },
+
+        onError: (error) {
+
+          debugPrint('WEIGHT ALERT ERROR ($catId): $error');
+
+          if (!mounted) return;
+
+          setState(() {
+            weightLoadError = 'Unable to load weight alerts.';
+          });
+        },
+      );
+
+      // FREQUENCY ALERT LISTENER
+      _frequencySubscriptions[catId] =
+          FrequencyAlertService.watchAlerts(catId).listen(
+
+        (alerts) {
+
+          if (!mounted) return;
+
+          setState(() {
+            _frequencyAlertsByCat[catId] = alerts;
+          });
+        },
+
+        onError: (error) {
+
+          debugPrint('FREQUENCY ALERT ERROR ($catId): $error');
+
+          if (!mounted) return;
+
+          setState(() {
+            weightLoadError = 'Unable to load frequency alerts.';
+          });
+        },
+      );
+    }
 
     setState(() {
-      weightAlerts = [];
-      frequencyAlerts = [];
-      weightLoadError = null;
-      isLoadingCatAlerts = catId != null;
+      isLoadingCatAlerts = false;
     });
 
-    // AMMONIA TAB SELECTED
-    if (catId == null) return;
-
-    // CHECK BOTH ALERT TYPES
-    try {
-
-      await WeightAlertService.checkWeightHistory(catId);
-
-      await FrequencyAlertService.checkFrequencyHistory(catId);
-
-    } catch (e) {
-
-      debugPrint('CAT ALERT DETECTION ERROR: $e');
-
-      if (!mounted ||
-          loadVersion != _catLoadVersion ||
-          selectedCatId != catId) {
-        return;
-      }
-
-      setState(() {
-        weightLoadError = 'Unable to check cat health alerts.';
-        isLoadingCatAlerts = false;
-      });
-
-      return;
-    }
-
-    if (!mounted ||
-        loadVersion != _catLoadVersion ||
-        selectedCatId != catId) {
-      return;
-    }
-
-    // LISTEN FOR ACTIVE WEIGHT ALERTS
-    _weightSubscription =
-        WeightAlertService.watchAlerts(catId).listen(
-
-      (alerts) {
-
-        if (!mounted ||
-            loadVersion != _catLoadVersion ||
-            selectedCatId != catId) {
-          return;
-        }
-
-        setState(() {
-          weightAlerts = alerts;
-        });
-      },
-
-      onError: (error) {
-
-        debugPrint('WEIGHT ALERT ERROR: $error');
-
-        if (!mounted ||
-            loadVersion != _catLoadVersion ||
-            selectedCatId != catId) {
-          return;
-        }
-
-        setState(() {
-          weightLoadError = 'Unable to load weight alerts.';
-          isLoadingCatAlerts = false;
-        });
-      },
-    );
-
-    // LISTEN FOR ACTIVE FREQUENCY ALERTS
-    _frequencySubscription =
-        FrequencyAlertService.watchAlerts(catId).listen(
-
-      (alerts) {
-
-        if (!mounted ||
-            loadVersion != _catLoadVersion ||
-            selectedCatId != catId) {
-          return;
-        }
-
-        setState(() {
-          frequencyAlerts = alerts;
-          isLoadingCatAlerts = false;
-        });
-      },
-
-      onError: (error) {
-
-        debugPrint('FREQUENCY ALERT ERROR: $error');
-
-        if (!mounted ||
-            loadVersion != _catLoadVersion ||
-            selectedCatId != catId) {
-          return;
-        }
-
-        setState(() {
-          weightLoadError = 'Unable to load frequency alerts.';
-          isLoadingCatAlerts = false;
-        });
-      },
-    );
+    // CHECK ALL CATS FOR NEW ALERTS
+    _checkAllCatAlerts();
   }
 
 
+  //////////////////////////////////////////CHECK ALL CAT ALERTS//////////////////////////////////////////
+  Future<void> _checkAllCatAlerts() async {
+
+    for (final cat in catProfiles) {
+
+      try {
+
+        // CHECK WEIGHT HISTORY
+        await WeightAlertService.checkWeightHistory(cat.id);
+
+        // CHECK FREQUENCY HISTORY
+        await FrequencyAlertService.checkFrequencyHistory(cat.id);
+
+      } catch (e) {
+
+        debugPrint(
+          'CAT ALERT DETECTION ERROR (${cat.id}): $e',
+        );
+      }
+    }
+  }
 
 
   //////////////////////////////////////////AMMONIA CALIBRATION//////////////////////////////////////////
@@ -550,8 +526,8 @@ class _AlertsPageState extends State<AlertsPage> {
 
       // COMBINE WEIGHT AND FREQUENCY ALERTS
       final List<Object> catAlerts = [
-        ...weightAlerts,
-        ...frequencyAlerts,
+        ...(_weightAlertsByCat[selectedCatId] ?? []),
+        ...(_frequencyAlertsByCat[selectedCatId] ?? []),
       ];
 
       // SORT BY TIMESTAMP - NEWEST FIRST
@@ -1048,6 +1024,11 @@ Widget _buildFrequencyAlertCard(FrequencyAlert alert) {
 
     final colors = Theme.of(context).colorScheme;
 
+    final catName = catProfiles
+      .where((cat) => cat.id == alert.catId)
+      .map((cat) => cat.name)
+      .firstOrNull ?? 'cat';
+
     final confirmed = await showDialog<bool>(
       context: context,
 
@@ -1063,8 +1044,8 @@ Widget _buildFrequencyAlertCard(FrequencyAlert alert) {
           textAlign: TextAlign.center,
         ),
 
-        content: const Text(
-          'This alert will be moved to the cat\'s '
+        content: Text(
+          'This alert will be moved to the $catName\'s '
           'weight alert history.',
           textAlign: TextAlign.center,
         ),
@@ -1266,8 +1247,6 @@ Widget _buildFrequencyAlertCard(FrequencyAlert alert) {
         setState(() {
           selectedCatId = catId;
         });
-
-        _loadCatAlerts(catId);
       },
 
       child: Padding(

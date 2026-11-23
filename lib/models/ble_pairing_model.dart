@@ -16,8 +16,8 @@ class BleTag {
       id: data['mac']?.toString() ??
           data['id']?.toString() ??
           '',
-      name: data['name']?.toString() ?? 'RDL2640 Beacon',
+      name: data['name']?.toString() ?? 'BLE Tracking Tag',   //RDL2640 Beacon
       rssi: (data['rssi'] as num?)?.toInt(),
     );
   }
-}
+} 

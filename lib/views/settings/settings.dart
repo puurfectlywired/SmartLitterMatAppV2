@@ -9,6 +9,7 @@ import '../../theme/theme_controller.dart';
 
 // PAGES
 import '../profiles_user/general/account_overview.dart';
+import '../../views/settings/system_setup.dart';
 
 // WIDGETS
 import '../../widgets/app_bar.dart';
@@ -213,6 +214,39 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
 
                   ],
+                ),
+              ),
+
+              const SizedBox(height: 40),
+
+              ////////////////////////////////////////////SETUP//////////////////////////////////////////
+              _sectionHeading('Setup'),
+
+              const SizedBox(height: 20),
+
+              _settingsContainer(
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+
+                  leading: Icon(
+                    Icons.tune,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+
+                  title: const Text(
+                    'Set up your Smart Mat',
+                    style: TextStyle(fontSize: 16),
+                  ),
+
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                  ),
+
+                  onTap: () {
+                    navigateTo(
+                      const SystemSetupPage(),
+                    );
+                  },
                 ),
               ),
 

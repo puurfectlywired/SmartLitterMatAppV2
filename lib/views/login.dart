@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:smart_litter_mat/views/profiles_user/registration/create_username.dart';
+import 'dart:io';
 
 //pages
 import 'home.dart';
@@ -95,7 +96,9 @@ Future<void> login() async {
     setState(() {
       invalidLogin = true;
 
-      if (e.code == 'invalid-email') {
+      if (e.code == 'network-request-failed') {
+        errorMessage = 'No internet connection. Please check your connection and try again.';
+      } else if (e.code == 'invalid-email') {
         errorMessage = 'Please enter a valid email address';
       } else if (e.code == 'too-many-requests') {
         errorMessage = 'Too many attempts. Please try again later';
@@ -104,7 +107,20 @@ Future<void> login() async {
       }
     });
 
+  } on SocketException catch (e) {
+
+    debugPrint('LOGIN NETWORK ERROR: $e');
+
+    if (!mounted) return;
+
+    setState(() {
+      invalidLogin = true;
+      errorMessage = 'No internet connection. Please check your connection and try again.';
+    });
+
   } catch (e) {
+
+    debugPrint('LOGIN ERROR: $e');
 
     if (!mounted) return;
 
@@ -131,6 +147,8 @@ Future<void> login() async {
     super.dispose();
   }
 
+
+  ////////////////////////////////////////////BUILD PAGE//////////////////////////////////////////
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -277,10 +295,14 @@ Future<void> login() async {
 
               //invalid login message
               if (invalidLogin)
-                Text(
-                  errorMessage,
-                  style: TextStyle(
-                    color: Colors.red,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 30),
+                  child: Text(
+                    errorMessage,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Colors.red,
+                    ),
                   ),
                 ),
 
