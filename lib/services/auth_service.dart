@@ -8,6 +8,9 @@ class AuthService {
 
   final FirebaseAuth auth = FirebaseAuth.instance;
   final FirebaseFirestore db = FirebaseFirestore.instance;
+  
+  // MONITOR AUTHENTICATION STATE
+  Stream<User?> get authStateChanges => auth.authStateChanges();
 
 
   // REGISTER NEW USER

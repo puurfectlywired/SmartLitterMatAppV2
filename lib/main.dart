@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 
-//pages
-import 'views/welcome.dart';
-
 //themes
 import 'theme/app_colours.dart';
 import 'theme/theme_controller.dart';
+
+//widgets
+import 'widgets/auth_check.dart';
+
+//other
+import 'other/global_variables.dart';
 
 
 Future<void> main() async {
@@ -18,7 +21,11 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
+  // LOAD SAVED THEME
   await ThemeController.loadTheme();
+
+  // LOAD SAVED WEIGHT UNIT
+  await loadWeightUnit();
 
   runApp(const MyApp());
 }
@@ -47,7 +54,7 @@ class MyApp extends StatelessWidget {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
 
-          home: const WelcomePage(),
+          home: const AuthCheck(),
         );
       },
     );

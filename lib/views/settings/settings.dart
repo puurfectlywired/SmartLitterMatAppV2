@@ -8,7 +8,7 @@ import '../../other/global_variables.dart';
 import '../../theme/theme_controller.dart';
 
 // PAGES
-import '../profiles_user/general/account_overview.dart';
+import 'account_overview.dart';
 import '../../views/settings/system_setup.dart';
 
 // WIDGETS
@@ -38,8 +38,14 @@ class _SettingsPageState extends State<SettingsPage> {
     setState(() {
       selectedTheme = newTheme;
     });
-
     ThemeController.setTheme(newTheme);
+  }
+
+  //////////////////////////////////////////CHANGE WEIGHT UNIT//////////////////////////////////////////
+  Future<void> changeWeightUnit(String newUnit) async {
+    await setWeightUnit(newUnit);
+    if (!mounted) return;
+    setState(() {});
   }
 
   ////////////////////////////////////////////INSTANT NAVIGATION//////////////////////////////////////////
@@ -173,9 +179,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             selected: weightUnit == 'lb',
 
                             onPressed: () {
-                              setState(() {
-                                weightUnit = 'lb';
-                              });
+                              changeWeightUnit('lb');
                             },
                           ),
                         ),
@@ -188,9 +192,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             selected: weightUnit == 'kg',
 
                             onPressed: () {
-                              setState(() {
-                                weightUnit = 'kg';
-                              });
+                              changeWeightUnit('kg');
                             },
                           ),
                         ),
@@ -203,9 +205,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             selected: weightUnit == 'g',
 
                             onPressed: () {
-                              setState(() {
-                                weightUnit = 'g';
-                              });
+                              changeWeightUnit('g');
                             },
                           ),
                         ),

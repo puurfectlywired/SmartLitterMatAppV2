@@ -1045,7 +1045,7 @@ Widget _buildFrequencyAlertCard(FrequencyAlert alert) {
         ),
 
         content: Text(
-          'This alert will be moved to the $catName\'s '
+          'This alert will be moved to $catName\'s '
           'weight alert history.',
           textAlign: TextAlign.center,
         ),
@@ -1108,6 +1108,11 @@ Widget _buildFrequencyAlertCard(FrequencyAlert alert) {
 
     final colors = Theme.of(context).colorScheme;
 
+    final catName = catProfiles
+      .where((cat) => cat.id == alert.catId)
+      .map((cat) => cat.name)
+      .firstOrNull ?? 'cat';
+
     final confirmed = await showDialog<bool>(
       context: context,
 
@@ -1123,8 +1128,8 @@ Widget _buildFrequencyAlertCard(FrequencyAlert alert) {
           textAlign: TextAlign.center,
         ),
 
-        content: const Text(
-          'This alert will be moved to the cat\'s '
+        content: Text(
+          'This alert will be moved to $catName\'s '
           'frequency alert history.',
           textAlign: TextAlign.center,
         ),

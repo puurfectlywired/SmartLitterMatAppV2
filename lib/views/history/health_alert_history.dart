@@ -18,16 +18,16 @@ import '../../other/global_variables.dart';
 import '../../other/date_formatter.dart';
 
 //////////////////////////////////////////WEIGHT HISTORY PAGE//////////////////////////////////////////
-class CatAlertHistoryPage extends StatefulWidget {
-  const CatAlertHistoryPage({super.key});
+class HealthAlertHistoryPage extends StatefulWidget {
+  const HealthAlertHistoryPage({super.key});
 
   @override
-  State<CatAlertHistoryPage> createState() =>
-      _CatAlertHistoryPageState();
+  State<HealthAlertHistoryPage> createState() =>
+      _HealthAlertHistoryPageState();
 }
 
 //////////////////////////////////////////WEIGHT HISTORY STATE//////////////////////////////////////////
-class _CatAlertHistoryPageState extends State<CatAlertHistoryPage> {
+class _HealthAlertHistoryPageState extends State<HealthAlertHistoryPage> {
 
   String? selectedCatId;
 
@@ -83,7 +83,7 @@ class _CatAlertHistoryPageState extends State<CatAlertHistoryPage> {
       backgroundColor: colors.surface,
 
       appBar: const MyAppBar(
-        title: 'Cat Alert History',
+        title: 'Health Alert History',
         showBackButton: false,
       ),
 

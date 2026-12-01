@@ -10,6 +10,7 @@ import '../../models/cat_report_model.dart';
 
 //services
 import '../../services/cat_report_service.dart';
+import '../../services/report_pdf_service.dart';
 
 
 import '../../widgets/bottom_nav_bar.dart';
@@ -128,14 +129,54 @@ class _ReportPageState extends State<ReportPage> {
   }
 
 
-  //////////////////////////////////////////PDF PLACEHOLDER//////////////////////////////////////////
-  void _showPdfPlaceholder() {
+  //////////////////////////////////////////GENERATE PDF//////////////////////////////////////////
+  Future<void> _generatePdf() async {
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('PDF generation is not available yet.'),
-      ),
-    );
+    try {
+
+      // USE THE SAME REPORT DATA AS THE PAGE
+      final report = await reportFuture;
+
+      final saved = widget.savedReport;
+
+      final catName = saved?.catName ?? widget.cat.name;
+      final breed = saved?.breed ?? widget.cat.breed;
+      final sex = saved?.sex ?? widget.cat.sex;
+
+      final age = saved?.ageLabel ??
+          formatCatAge(widget.cat.birthday);
+
+      // GENERATE PDF
+      final pdfBytes = await CatReportPdfService.generatePdf(
+        catName: catName,
+        breed: breed,
+        sex: sex,
+        age: age,
+        startDate: widget.startDate,
+        endDate: widget.endDate,
+        report: report,
+        formatWeight: _formatWeight,
+        formatWeightChange: _formatWeightChange,
+      );
+
+      // OPEN SHARE / SAVE OPTIONS
+      await CatReportPdfService.sharePdf(
+        pdfBytes: pdfBytes,
+        fileName: '${catName}_Health_Report.pdf',
+      );
+
+    } catch (e) {
+
+      debugPrint('PDF GENERATION ERROR: $e');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to generate PDF report.'),
+        ),
+      );
+    }
   }
 
 
@@ -240,7 +281,7 @@ Future<void> _saveReport(CatReportData data) async {
             icon: const Icon(Icons.picture_as_pdf_outlined),
             color: colors.primary,
             tooltip: 'Save as PDF',
-            onPressed: _showPdfPlaceholder,
+            onPressed: _generatePdf,
           ),
 
           const SizedBox(width: 8),

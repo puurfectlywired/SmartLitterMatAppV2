@@ -138,34 +138,38 @@ Widget passwordRequirement(String text, bool isMet) {
   );
 }
 
-  @override
+    @override
   Widget build(BuildContext context) {
     return Scaffold(
-      
+      resizeToAvoidBottomInset: true,
+
       body: SafeArea(
         child: Stack(
           children: [
-            //bits kept from app bar - back arrow
-            Positioned(
-              top: 10,
-              left: 10,
-              child: IconButton(
-                icon: Icon(
-                  Icons.arrow_back_ios_new,
-                  color: Theme.of(context).colorScheme.onSurface,
-                  size: 30,
-                ),
-                onPressed: () {
-                  Navigator.pop(context);
-                },
-              ),
-            ),
 
-            //body
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children:[
+            // SCROLLABLE BODY
+            SingleChildScrollView(
+              keyboardDismissBehavior:
+                  ScrollViewKeyboardDismissBehavior.onDrag,
+
+              padding: const EdgeInsets.only(
+                top: 80,
+                bottom: 40,
+                left: 20,
+                right: 20,
+              ),
+
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+
+
+
+
+
+
+
                   // Logo above title
                   Image.asset(
                     'assets/images/PUUR_v4.png',
@@ -222,46 +226,8 @@ Widget passwordRequirement(String text, bool isMet) {
                       decoration: InputDecoration(
                         hintText: 'Password',
 
-                        //error message
-                        // errorText: passwordInvalid
-                        //     ? 'Invalid password'
-                        //     : null,
-
                         //normal border
                         border: const OutlineInputBorder(),
-
-                        //red border when password is invalid
-                        // enabledBorder: OutlineInputBorder(
-                        //   borderSide: BorderSide(
-                        //     color: passwordInvalid
-                        //         ? Colors.red
-                        //         : Theme.of(context).colorScheme.outline,
-                        //   ),
-                        // ),
-
-                        // //red border when selected and invalid
-                        // focusedBorder: OutlineInputBorder(
-                        //   borderSide: BorderSide(
-                        //     color: passwordInvalid
-                        //         ? Colors.red
-                        //         : highlightColor,
-                        //     width: 2,
-                        //   ),
-                        // ),
-
-                        // //error borders
-                        // errorBorder: const OutlineInputBorder(
-                        //   borderSide: BorderSide(
-                        //     color: Colors.red,
-                        //   ),
-                        // ),
-
-                        // focusedErrorBorder: const OutlineInputBorder(
-                        //   borderSide: BorderSide(
-                        //     color: Colors.red,
-                        //     width: 2,
-                        //   ),
-                        // ),
 
                         //eye icon
                         suffixIcon: IconButton(
@@ -440,29 +406,30 @@ Widget passwordRequirement(String text, bool isMet) {
                       ),
                     ),
                   ),
-
-                  // Continue button
-                  // SizedBox(
-                  //   width: 300,
-                  //   child: ElevatedButton(
-                  //     onPressed: () {
-                            // Navigator.push(
-                              // context,
-                              // PageRouteBuilder(
-                              //   pageBuilder: (context, animation, secondaryAnimation) => 
-                              //   StartJourney(user: widget.user)
-                              // ),
-                  //           );
-                  //         }, //onPressed
-                  //     child: const Text('Continue'),
-                  //   ),
-                  // ),
-                ]
-              )
+                                    ],
+                ),
+              ),
             ),
-          ]
-        )
-      )
+
+            //bits kept from app bar
+            //back arrow
+            Positioned(
+              top: 10,
+              left: 10,
+              child: IconButton(
+                icon: Icon(
+                  Icons.arrow_back_ios_new,
+                  color: Theme.of(context).colorScheme.onSurface,
+                  size: 30,
+                ),
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

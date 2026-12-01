@@ -4,11 +4,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:smart_litter_mat/views/profiles_user/registration/create_username.dart';
 import 'dart:io';
 
-//pages
-import 'home.dart';
-
 //services
 import '../services/auth_service.dart';
+
+//widgets
+import '../widgets/auth_check.dart';
 
 
 ////////////////////////////////////////////LOGIN PAGE//////////////////////////////////////////
@@ -77,12 +77,12 @@ Future<void> login() async {
 
     if (!mounted) return;
 
-    // NAVIGATE TO HOME PAGE AFTER SUCCESSFUL LOGIN
+    // RETURN TO AUTH CHECK
     Navigator.pushAndRemoveUntil(
       context,
       PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            const HomePage(title: 'Puurfectly WIRED'),
+        pageBuilder: (_, __, ___) =>
+            const AuthCheck(),
         transitionDuration: Duration.zero,
         reverseTransitionDuration: Duration.zero,
       ),

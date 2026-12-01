@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-//pages
-import '../../home.dart';
-
 //models
 import '../../../models/user_registration_model.dart';
+
+//widgets
+import '../../../widgets/auth_check.dart';
 
 
 ////////////////////////////////////////////START JOURNEY PAGE//////////////////////////////////////////
@@ -52,19 +52,14 @@ class StartJourney extends StatelessWidget {
 
               child: ElevatedButton(
                 onPressed: () {
+                  // RETURN TO AUTH CHECK
                   Navigator.pushAndRemoveUntil(
                     context,
                     PageRouteBuilder(
+                      pageBuilder: (_, __, ___) =>
+                          const AuthCheck(),
                       transitionDuration: Duration.zero,
                       reverseTransitionDuration: Duration.zero,
-
-                      pageBuilder: (
-                        context,
-                        animation,
-                        secondaryAnimation,
-                      ) => const HomePage(
-                        title: 'Puurfectly WIRED',
-                      ),
                     ),
                     (route) => false,
                   );

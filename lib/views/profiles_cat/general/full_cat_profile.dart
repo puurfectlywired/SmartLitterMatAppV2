@@ -14,7 +14,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'all_cat_profiles.dart';
 import 'edit_cat_profile.dart';
 import '../../reports/report.dart';
-import '../../BLE/ble_pairing.dart';
+import '../../ble/ble_pairing.dart';
 
 //models
 import '../../../models/cat_profile_model.dart';

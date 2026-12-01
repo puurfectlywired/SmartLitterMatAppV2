@@ -3,10 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../../widgets/app_bar.dart';
-import 'change_password.dart';
-import '../../login.dart';
-import 'edit_user_profile.dart';
+//views
+import '../profiles_user/general/change_password.dart';
+import '../profiles_user/general/edit_user_profile.dart';
+
+//services
+import '../../services/auth_service.dart';
+
+//widgets
+import '../../widgets/app_bar.dart';
+import '/../../../widgets/auth_check.dart';
 
 ////////////////////////////////////ACCOUNT OVERVIEW PAGE////////////////////////////////////
 class AccountOverviewPage extends StatefulWidget {
@@ -22,6 +28,7 @@ class _AccountOverviewPageState extends State<AccountOverviewPage> {
 
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final AuthService _authService = AuthService();
 
   bool isLoading = true;
 
@@ -132,15 +139,17 @@ class _AccountOverviewPageState extends State<AccountOverviewPage> {
   ////////////////////////////////////LOG OUT////////////////////////////////////
   Future<void> logOut() async {
 
-    await _auth.signOut();
+    // SIGN OUT OF FIREBASE
+    await _authService.logoutUser();
 
     if (!mounted) return;
 
+    // RETURN TO AUTH CHECK
     Navigator.pushAndRemoveUntil(
       context,
       PageRouteBuilder(
         pageBuilder: (_, __, ___) =>
-            const LoginPage(),
+            const AuthCheck(),
         transitionDuration: Duration.zero,
         reverseTransitionDuration: Duration.zero,
       ),
