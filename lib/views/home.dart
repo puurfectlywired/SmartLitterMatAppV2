@@ -81,6 +81,8 @@ class _HomePageState extends State<HomePage> {
     _loadHomeData();
   }
 
+
+//////////////////////////////////////////////////BUILD PAGE//////////////////////////////////////////
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -319,6 +321,7 @@ class _HomePageState extends State<HomePage> {
                                               width: 56,
                                               height: 56,
                                               fit: BoxFit.cover,
+                                              webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
 
                                               errorBuilder: (context, error, stackTrace) {
                                                 debugPrint('ERROR LOADING HOME CAT IMAGE: $error');

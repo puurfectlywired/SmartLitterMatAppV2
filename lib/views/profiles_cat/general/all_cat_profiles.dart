@@ -277,6 +277,7 @@ Future<void> _addCatProfile() async {
                         ? Image.network(
                             cat.imagePath!,
                             fit: BoxFit.cover,
+                            webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
 
                             errorBuilder: (context, error, stackTrace) {
                               debugPrint('ERROR LOADING CAT IMAGE: $error');

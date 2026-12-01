@@ -492,8 +492,6 @@ class _FullProfilePageState extends State<FullProfilePage> {
             // CAT IMAGE + MENU BUTTON
             Stack(
               children: [
-
-              
               // CAT IMAGE
               GestureDetector(
                 onTap: _editCatImage,
@@ -512,6 +510,7 @@ class _FullProfilePageState extends State<FullProfilePage> {
                         width: double.infinity,
                         height: 250,
                         fit: BoxFit.cover,
+                        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
 
                         errorBuilder: (context, error, stackTrace) {
                           debugPrint('ERROR LOADING CAT IMAGE: $error');

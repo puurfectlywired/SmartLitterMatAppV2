@@ -483,6 +483,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                   fit: BoxFit.cover,
                                   width: 150,
                                   height: 150,
+                                  webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
                                   errorBuilder: (context, error, stackTrace) {
                                     return Icon(
                                       Icons.pets,
@@ -500,32 +501,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                 ),
                     ),
                   ),
-
-                  // EDIT PHOTO ICON
-                  // Positioned(
-                  //   bottom: 0,
-                  //   right: 0,
-
-                  //   child: Container(
-                  //     width: 42,
-                  //     height: 42,
-
-                  //     decoration: BoxDecoration(
-                  //       color: colors.primary,
-                  //       shape: BoxShape.circle,
-                  //       border: Border.all(
-                  //         color: colors.surface,
-                  //         width: 3,
-                  //       ),
-                  //     ),
-
-                  //     child: Icon(
-                  //       Icons.camera_alt,
-                  //       color: colors.onPrimary,
-                  //       size: 20,
-                  //     ),
-                  //   ),
-                  // ),
                 ],
               ),
             ),
