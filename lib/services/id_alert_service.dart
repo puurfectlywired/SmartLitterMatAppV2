@@ -60,9 +60,8 @@ class IdAlertService {
         .map((snapshot) {
 
       final alerts = snapshot.docs
-        .map(IdAlert.fromFirestore)
-        .where((alert) => alert.catId.trim().isNotEmpty)
-        .toList();
+          .map(IdAlert.fromFirestore)
+          .toList();
 
       // SORT NEWEST FIRST
       alerts.sort(
@@ -93,7 +92,7 @@ class IdAlertService {
 
 
   //////////////////////////////////////////CONFIRM CAT IDENTIFICATION//////////////////////////////////////////
-  static Future<void> confirmId({
+  static Future<void> confirmIdentification({
     required String logId,
     required String catId,
   }) async {
@@ -105,7 +104,7 @@ class IdAlertService {
         .collection('identification_logs')
         .doc(logId);
 
-    // CONFIRMED CAT PROFILE
+    // USER-SELECTED CAT PROFILE
     final catRef = userRef
         .collection('cats')
         .doc(catId);
@@ -149,15 +148,7 @@ class IdAlertService {
       }
 
 
-      // VERIFY SUGGESTED CAT
-      if (alert.catId != catId) {
-        throw Exception(
-          'The selected cat does not match the suggested cat.',
-        );
-      }
-
-
-      // VERIFY CAT PROFILE EXISTS
+      // VERIFY SELECTED CAT PROFILE EXISTS
       final catSnapshot =
           await transaction.get(catRef);
 
@@ -174,7 +165,7 @@ class IdAlertService {
       }
 
 
-      // PREVENT DUPLICATE MEASUREMENTS AND VISITS
+      // PREVENT DUPLICATE RECORDS
       final weightSnapshot =
           await transaction.get(weightRef);
 
@@ -188,9 +179,9 @@ class IdAlertService {
       }
 
 
-      // USE ORIGINAL VISIT TIMESTAMP
+      // PRESERVE EXACT ORIGINAL FIRESTORE TIMESTAMP
       final timestamp =
-          Timestamp.fromDate(alert.timestamp);
+          logSnapshot.data()!['timestamp'] as Timestamp;
 
 
       // SAVE WEIGHT MEASUREMENT
@@ -207,8 +198,25 @@ class IdAlertService {
       });
 
 
-      // REMOVE CONFIRMED IDENTIFICATION ALERT
-      transaction.delete(logRef);
+      // MARK IDENTIFICATION AS CONFIRMED
+      transaction.update(logRef, {
+        'confirmed_cat_id': catId,
+        'status': 'confirmed',
+        'visit_logged': true,
+      });
     });
+
+
+    // REMOVE RESOLVED IDENTIFICATION LOG
+    try {
+
+      await logRef.delete();
+
+    } catch (e) {
+
+      // VISIT DATA HAS ALREADY BEEN SAVED
+      // DO NOT REPORT THE CONFIRMATION AS FAILED
+      print('IDENTIFICATION CLEANUP ERROR: $e');
+    }
   }
 }

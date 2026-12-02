@@ -39,14 +39,17 @@ class IdAlert {
 
 
   //////////////////////////////////////////IDENTIFICATION RESULTS//////////////////////////////////////////
+  bool get hasSuggestedCat =>
+      catId.trim().isNotEmpty;
+
   bool get weightConfirmed =>
-      weightCat == candidate;
+      hasSuggestedCat && weightCat == candidate;
 
   bool get bleConfirmed =>
-      bleCat == candidate;
+      hasSuggestedCat && bleCat == candidate;
 
   bool get cameraConfirmed =>
-      cameraCat == candidate;
+      hasSuggestedCat && cameraCat == candidate;
 
 
   //////////////////////////////////////////FROM FIRESTORE//////////////////////////////////////////

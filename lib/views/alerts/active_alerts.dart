@@ -843,10 +843,13 @@ class _AlertsPageState extends State<AlertsPage> {
     final isConfirming =
         _confirmingIds.contains(alert.id);
 
-    final catName = catProfiles
+    final suggestedCat = catProfiles
         .where((cat) => cat.id == alert.catId)
-        .map((cat) => cat.name)
-        .firstOrNull ?? alert.candidate;
+        .firstOrNull;
+
+    final bool hasSuggestion = suggestedCat != null;
+
+    final catName = suggestedCat?.name ?? 'Unknown cat';
 
 
     return InkWell(
@@ -901,7 +904,9 @@ class _AlertsPageState extends State<AlertsPage> {
                     children: [
 
                       Text(
-                        'Is this $catName?',
+                        hasSuggestion
+                            ? 'Is this $catName?'
+                            : 'Unable to identify cat',
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
@@ -925,7 +930,7 @@ class _AlertsPageState extends State<AlertsPage> {
               ],
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 10),
 
 
             // CAPTURED IDENTIFICATION IMAGE
@@ -1017,8 +1022,10 @@ class _AlertsPageState extends State<AlertsPage> {
 
                 Text(
                   isConfirming
-                      ? 'Saving visit...'
-                      : 'Tap to confirm identity',
+                    ? 'Saving visit...'
+                    : hasSuggestion
+                        ? 'Tap to confirm identity'
+                        : 'Tap to select cat',
 
                   style: TextStyle(
                     fontSize: 13,
@@ -1344,65 +1351,315 @@ Widget _buildIdImage(
 
     final colors = Theme.of(context).colorScheme;
 
-    final catName = catProfiles
+
+    // VERIFY CAT PROFILES ARE AVAILABLE
+    if (catProfiles.isEmpty) {
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Create a cat profile before confirming this visit.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
+
+    // FIND SUGGESTED CAT
+    final suggestedCat = catProfiles
         .where((cat) => cat.id == alert.catId)
-        .map((cat) => cat.name)
-        .firstOrNull ?? alert.candidate;
+        .firstOrNull;
 
 
-    // CONFIRMATION DIALOG
-    final confirmed = await showDialog<bool>(
+    // PRESELECT SUGGESTED CAT IF AVAILABLE
+    String? selectedId = suggestedCat?.id;
+
+
+    // CAT SELECTION DIALOG
+    final confirmedCatId = await showDialog<String>(
 
       context: context,
 
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) {
 
-        backgroundColor: colors.surfaceContainerHigh,
+        return StatefulBuilder(
 
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(25),
-        ),
+          builder: (context, setDialogState) {
 
-        title: const Text(
-          'Confirm Cat Identity?',
-          textAlign: TextAlign.center,
-        ),
+            final selectedCat = catProfiles
+                .where((cat) => cat.id == selectedId)
+                .firstOrNull;
 
-        content: Text(
-          'Can you confirm that the cat in this image '
-          'is $catName?\n\n'
-          'The recorded weight and litter box visit '
-          'will be added to $catName\'s profile.',
-          textAlign: TextAlign.center,
-        ),
+            return AlertDialog(
 
-        actionsAlignment: MainAxisAlignment.spaceEvenly,
+              backgroundColor: colors.surfaceContainerHigh,
 
-        actions: [
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(25),
+              ),
 
-          TextButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, false),
+              title: const Text(
+                'Confirm Cat Identity',
+                textAlign: TextAlign.center,
+              ),
 
-            child: const Text('Cancel'),
-          ),
+              content: SizedBox(
+                width: double.maxFinite,
 
-          ElevatedButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, true),
+                child: SingleChildScrollView(
 
-            child: const Text('Confirm'),
-          ),
-        ],
-      ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+
+                    children: [
+
+                      // CONFIRMATION MESSAGE
+                      Text(
+                        suggestedCat != null
+                            ? 'The system has identified this cat '
+                              'as ${suggestedCat.name}. Please '
+                              'confirm or select the correct cat.'
+                            : 'The system was unable to identify '
+                              'this cat. Please select the correct cat.',
+
+                        textAlign: TextAlign.center,
+
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+
+                      // CAPTURED IDENTIFICATION IMAGE
+                      _buildIdImage(alert),
+
+                      const SizedBox(height: 20),
+
+
+                      // AVAILABLE CAT PROFILES
+                      ...catProfiles.map((cat) {
+
+                        final bool isSuggested =
+                            cat.id == suggestedCat?.id;
+
+                        final bool isSelected =
+                            cat.id == selectedId;
+
+                        return Padding(
+
+                          padding: const EdgeInsets.only(
+                            bottom: 10,
+                          ),
+
+                          child: InkWell(
+
+                            borderRadius:
+                                BorderRadius.circular(15),
+
+                            onTap: () {
+
+                              setDialogState(() {
+                                selectedId = cat.id;
+                              });
+                            },
+
+                            child: Container(
+
+                              padding: const EdgeInsets.all(12),
+
+                              decoration: BoxDecoration(
+
+                                color: isSelected
+                                  ? colors.primary
+                                  : colors.surfaceContainerHighest,
+
+                                borderRadius:
+                                    BorderRadius.circular(15),
+
+                                border: Border.all(
+                                  color: isSelected
+                                      ? colors.primary
+                                      : Colors.transparent,
+                                ),
+                              ),
+
+                              child: Row(
+
+                                children: [
+
+                                  // CAT PROFILE IMAGE
+                                  ClipOval(
+
+                                    child: cat.imagePath != null &&
+                                            cat.imagePath!.isNotEmpty
+
+                                        ? Image.network(
+
+                                            cat.imagePath!,
+
+                                            width: 45,
+                                            height: 45,
+
+                                            fit: BoxFit.cover,
+
+                                            webHtmlElementStrategy:
+                                                WebHtmlElementStrategy
+                                                    .fallback,
+
+                                            errorBuilder:
+                                                (context, error, stackTrace) {
+
+                                              return _buildCatPlaceholder();
+                                            },
+                                          )
+
+                                        : _buildCatPlaceholder(),
+                                  ),
+
+                                  const SizedBox(width: 12),
+
+
+                                  // CAT NAME
+                                  Expanded(
+
+                                    child: Column(
+
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+
+                                      children: [
+
+                                        Text(
+                                          cat.name,
+
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                            color: isSelected
+                                              ? colors.onPrimary
+                                              : colors.onSurface,
+                                          ),
+                                        ),
+
+                                        if (isSuggested) ...[
+
+                                          const SizedBox(height: 3),
+
+                                          Text(
+                                            'Suggested cat',
+
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: isSelected
+                                                ? colors.onPrimary
+                                                : colors.primary,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+
+
+                                  // SELECTION ICON
+                                  Icon(
+
+                                    isSelected
+                                        ? Icons.radio_button_checked
+                                        : Icons.radio_button_unchecked,
+
+                                    color: isSelected
+                                        ? colors.onPrimaryContainer
+                                        : colors.onSurfaceVariant,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+
+                      const SizedBox(height: 10),
+
+                      Divider(color: colors.outlineVariant),
+
+                      const SizedBox(height: 10),
+
+
+                      // CONFIRMATION DESCRIPTION
+                      Text(
+
+                        selectedCat == null
+                            ? 'Select a cat to continue.'
+                            : 'The recorded weight and litter box '
+                              'visit will be added to '
+                              '${selectedCat.name}\'s profile.',
+
+                        textAlign: TextAlign.center,
+
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+
+              // DIALOG BUTTONS
+              actionsAlignment: MainAxisAlignment.spaceEvenly,
+
+              actions: [
+
+                TextButton(
+
+                  onPressed: () =>
+                      Navigator.pop(dialogContext),
+
+                  child: const Text('Cancel'),
+                ),
+
+                ElevatedButton(
+
+                  onPressed: selectedId == null
+                      ? null
+                      : () => Navigator.pop(
+                            dialogContext,
+                            selectedId,
+                          ),
+
+                  child: const Text('Confirm'),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
 
 
-    if (!mounted || confirmed != true) return;
+    // USER CANCELLED CONFIRMATION
+    if (!mounted || confirmedCatId == null) {
+      return;
+    }
 
     if (_confirmingIds.contains(alert.id)) {
       return;
     }
+
+
+    // GET CONFIRMED CAT NAME
+    final confirmedCatName = catProfiles
+        .where((cat) => cat.id == confirmedCatId)
+        .map((cat) => cat.name)
+        .firstOrNull ?? confirmedCatId;
 
 
     // PREVENT MULTIPLE CONFIRMATION REQUESTS
@@ -1410,39 +1667,39 @@ Widget _buildIdImage(
       _confirmingIds.add(alert.id);
     });
 
+
     try {
 
-      // TRANSFER VISIT DATA TO CAT PROFILE
-      await IdAlertService.confirmId(
+      // TRANSFER DATA TO USER-SELECTED CAT
+      await IdAlertService.confirmIdentification(
         logId: alert.id,
-        catId: alert.catId,
+        catId: confirmedCatId,
       );
 
       _IdImageUrls.remove(alert.imagePath);
 
-      if (!mounted) return;
+      if (mounted) {
 
-
-      // CONFIRM SUCCESSFUL TRANSFER
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Visit successfully added to '
-            '$catName\'s profile.',
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Visit successfully added to '
+              '$confirmedCatName\'s profile.',
+            ),
           ),
-        ),
-      );
+        );
+      }
 
 
-      // CHECK FOR NEW HEALTH ALERTS
+      // CHECK HEALTH ALERTS FOR CONFIRMED CAT
       try {
 
         await WeightAlertService.checkWeightHistory(
-          alert.catId,
+          confirmedCatId,
         );
 
         await FrequencyAlertService.checkFrequencyHistory(
-          alert.catId,
+          confirmedCatId,
         );
 
       } catch (e) {
@@ -1471,11 +1728,36 @@ Widget _buildIdImage(
     } finally {
 
       if (mounted) {
+
         setState(() {
           _confirmingIds.remove(alert.id);
         });
       }
     }
+  }
+
+
+  //////////////////////////////////////////CAT IMAGE PLACEHOLDER//////////////////////////////////////////
+  Widget _buildCatPlaceholder() {
+
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+
+      width: 45,
+      height: 45,
+
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHigh,
+        shape: BoxShape.circle,
+      ),
+
+      child: Icon(
+        Icons.pets,
+        size: 24,
+        color: colors.primary,
+      ),
+    );
   }
 
 
