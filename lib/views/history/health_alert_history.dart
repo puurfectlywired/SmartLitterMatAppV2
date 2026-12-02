@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 //models
 import '../../models/cat_profile_model.dart';
 import '../../models/weight_alert_model.dart';
+import '../../models/frequency_alert_model.dart';
 
 //services
 import '../../services/cat_profile_service.dart';
 import '../../services/weight_alert_service.dart';
+import '../../services/frequency_alert_service.dart';
 
 //widgets
 import '../../widgets/app_bar.dart';
@@ -35,6 +37,10 @@ class _HealthAlertHistoryPageState extends State<HealthAlertHistoryPage> {
 
   bool isLoading = true;
 
+  // HEALTH ALERT HISTORY STREAMS
+  Stream<List<WeightAlert>>? _weightHistoryStream;
+  Stream<List<FrequencyAlert>>? _frequencyHistoryStream;
+
   @override
   void initState() {
     super.initState();
@@ -52,14 +58,13 @@ class _HealthAlertHistoryPageState extends State<HealthAlertHistoryPage> {
 
       setState(() {
         catProfiles = profiles;
-
-        // SELECT FIRST CAT BY DEFAULT
-        if (profiles.isNotEmpty) {
-          selectedCatId = profiles.first.id;
-        }
-
         isLoading = false;
       });
+
+      // SELECT FIRST CAT BY DEFAULT
+      if (profiles.isNotEmpty) {
+        _selectCat(profiles.first.id);
+      }
 
     } catch (e) {
 
@@ -72,6 +77,24 @@ class _HealthAlertHistoryPageState extends State<HealthAlertHistoryPage> {
       });
     }
   }
+
+  //////////////////////////////////////////SELECT CAT//////////////////////////////////////////
+  void _selectCat(String catId) {
+
+    setState(() {
+
+      selectedCatId = catId;
+
+      // WATCH WEIGHT ALERT HISTORY
+      _weightHistoryStream =
+          WeightAlertService.watchAlertHistory(catId);
+
+      // WATCH FREQUENCY ALERT HISTORY
+      _frequencyHistoryStream =
+          FrequencyAlertService.watchAlertHistory(catId);
+    });
+  }
+
 
   //////////////////////////////////////////BUILD PAGE//////////////////////////////////////////
   @override
@@ -176,9 +199,9 @@ class _HealthAlertHistoryPageState extends State<HealthAlertHistoryPage> {
 
     return GestureDetector(
       onTap: () {
-        setState(() {
-          selectedCatId = catId;
-        });
+        if (selectedCatId != catId) {
+          _selectCat(catId);
+        }
       },
 
       child: Padding(
@@ -228,85 +251,141 @@ class _HealthAlertHistoryPageState extends State<HealthAlertHistoryPage> {
     if (catProfiles.isEmpty || selectedCatId == null) {
       return _buildEmptyPage(
         title: 'No Cat Profiles',
-        message: 'Create a cat profile to view weight history.',
+        message: 'Create a cat profile to view health alert history.',
       );
     }
 
+    // WATCH WEIGHT ALERT HISTORY
     return StreamBuilder<List<WeightAlert>>(
       key: ValueKey(selectedCatId),
 
-      stream: WeightAlertService.watchAlertHistory(
-        selectedCatId!,
-      ),
+      stream: _weightHistoryStream,
 
-      builder: (context, snapshot) {
+      builder: (context, weightSnapshot) {
 
-        // ERROR LOADING HISTORY
-        if (snapshot.hasError) {
+        // WATCH FREQUENCY ALERT HISTORY
+        return StreamBuilder<List<FrequencyAlert>>(
 
-          debugPrint(
-            'ERROR LOADING WEIGHT HISTORY: ${snapshot.error}',
-          );
+          stream: _frequencyHistoryStream,
 
-          return _buildEmptyPage(
-            title: 'Unable to Load History',
-            message: 'Weight alert history could not be loaded.',
-          );
-        }
+          builder: (context, frequencySnapshot) {
 
-        // LOADING HISTORY
-        if (!snapshot.hasData) {
-          return const Center(
-            child: CircularProgressIndicator(),
-          );
-        }
+            // ERROR LOADING HISTORY
+            if (weightSnapshot.hasError ||
+                frequencySnapshot.hasError) {
 
-        // WEIGHT ALERTS FOR SELECTED CAT
-        final alerts = snapshot.data!;
+              debugPrint(
+                'ERROR LOADING HEALTH ALERT HISTORY: '
+                '${weightSnapshot.error ?? frequencySnapshot.error}',
+              );
 
-        // NO PREVIOUS WEIGHT ALERTS
-        if (alerts.isEmpty) {
-          return _buildEmptyPage(
-            title: 'No Weight History',
-            message: 'Previous weight alerts will appear here.',
-          );
-        }
+              return _buildEmptyPage(
+                title: 'Unable to Load History',
+                message: 'Health alert history could not be loaded.',
+              );
+            }
 
-        // WEIGHT HISTORY LIST
-        return ListView.separated(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: 20,
-          ),
+            // LOADING HISTORY
+            if (!weightSnapshot.hasData ||
+                !frequencySnapshot.hasData) {
 
-          itemCount: alerts.length,
+              return const Center(
+                child: CircularProgressIndicator(),
+              );
+            }
 
-          separatorBuilder: (context, index) =>
-              const SizedBox(height: 15),
+            // COMBINE WEIGHT AND FREQUENCY ALERT HISTORY
+            final List<Object> catAlerts = [
+              ...weightSnapshot.data!,
+              ...frequencySnapshot.data!,
+            ];
 
-          itemBuilder: (context, index) {
+            // SORT BY TIMESTAMP - NEWEST FIRST
+            catAlerts.sort((a, b) {
 
-            final alert = alerts[index];
+              final dateA = a is WeightAlert
+                  ? a.timestamp
+                  : (a as FrequencyAlert).timestamp;
 
-            final isGain = alert.type == 'gain';
+              final dateB = b is WeightAlert
+                  ? b.timestamp
+                  : (b as FrequencyAlert).timestamp;
 
-            final title = isGain
-                ? 'Weight Gain Detected'
-                : 'Weight Loss Detected';
+              return dateB.compareTo(dateA);
+            });
 
-            final description =
-              'A weight ${isGain ? "gain" : "loss"} of '
-              '${displayWeight(alert.weightChange.abs())} '
-              'was detected over approximately one week.\n'
-              '${displayWeight(alert.previousWeight)}'
-              ' → '
-              '${displayWeight(alert.currentWeight)}';
+            // NO PREVIOUS HEALTH ALERTS
+            if (catAlerts.isEmpty) {
+              return _buildEmptyPage(
+                title: 'No Health Alert History',
+                message: 'Acknowledged health alerts will appear here.',
+              );
+            }
 
-            return _buildHistoryCard(
-              title: title,
-              description: description,
-              timestamp: alert.timestamp,
-              resolvedAt: alert.acknowledgedAt,
+            // DISPLAY ALL ACKNOWLEDGED HEALTH ALERTS
+            return ListView.separated(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 10,
+              ),
+
+              itemCount: catAlerts.length,
+
+              separatorBuilder: (context, index) =>
+                  const SizedBox(height: 15),
+
+              itemBuilder: (context, index) {
+
+                final alert = catAlerts[index];
+
+                // WEIGHT ALERT
+                if (alert is WeightAlert) {
+
+                  final isGain = alert.type == 'gain';
+
+                  return _buildHistoryCard(
+                    icon: Icons.monitor_weight_outlined,
+
+                    title: isGain
+                        ? 'Weight Gain Detected'
+                        : 'Weight Loss Detected',
+
+                    description:
+                        '${displayWeight(alert.previousWeight)}'
+                        ' → '
+                        '${displayWeight(alert.currentWeight)}'
+                        ' (${alert.formattedPercentChange})',
+
+                    timestamp: alert.timestamp,
+                    resolvedAt: alert.acknowledgedAt,
+                  );
+                }
+
+                // FREQUENCY ALERT
+                if (alert is FrequencyAlert) {
+
+                  final isIncrease = alert.type == 'increase';
+
+                  return _buildHistoryCard(
+                    icon: Icons.bar_chart_rounded,
+
+                    title: isIncrease
+                        ? 'Visit Frequency Increased'
+                        : 'Visit Frequency Decreased',
+
+                    description:
+                        '${alert.averageVisits.toStringAsFixed(1)}'
+                        ' → '
+                        '${alert.currentVisits.toStringAsFixed(1)} visits/day'
+                        ' (${alert.formattedPercentChange})',
+
+                    timestamp: alert.timestamp,
+                    resolvedAt: alert.acknowledgedAt,
+                  );
+                }
+
+                return const SizedBox.shrink();
+              },
             );
           },
         );
@@ -317,6 +396,7 @@ class _HealthAlertHistoryPageState extends State<HealthAlertHistoryPage> {
 
   //////////////////////////////////////////HISTORY CARD//////////////////////////////////////////
   Widget _buildHistoryCard({
+    required IconData icon,
     required String title,
     required String description,
     required DateTime? timestamp,
@@ -334,11 +414,11 @@ class _HealthAlertHistoryPageState extends State<HealthAlertHistoryPage> {
       ),
 
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
 
         children: [
 
-          // WEIGHT ALERT ICON
+          // HEALTH ALERT ICON
           Container(
             width: 55,
             height: 55,
@@ -349,7 +429,7 @@ class _HealthAlertHistoryPageState extends State<HealthAlertHistoryPage> {
             ),
 
             child: Icon(
-              Icons.monitor_weight_outlined,
+              icon,
               color: colors.primary,
               size: 30,
             ),
@@ -376,26 +456,39 @@ class _HealthAlertHistoryPageState extends State<HealthAlertHistoryPage> {
 
                 const SizedBox(height: 8),
 
-                // DETECTION DATE
+                // ALERT DESCRIPTION
                 Text(
-                  timestamp == null
-                      ? 'Detected: Date unavailable'
-                      : 'Detected: ${formatAppDate(timestamp)}',
+                  description,
                   style: TextStyle(
                     fontSize: 13,
                     color: colors.onSurfaceVariant,
                   ),
                 ),
 
-                // RESOLVED DATE
+                const SizedBox(height: 12),
+
+                // DETECTION DATE
+                Text(
+                  timestamp == null
+                      ? 'Detected: Date unavailable'
+                      : 'Detected: ${formatAppDate(timestamp)}',
+
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+
+                // ACKNOWLEDGEMENT DATE
                 if (resolvedAt != null) ...[
 
                   const SizedBox(height: 5),
 
                   Text(
                     'Acknowledged: ${formatAppDate(resolvedAt)}',
+
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 12,
                       color: colors.primary,
                     ),
                   ),
@@ -407,7 +500,6 @@ class _HealthAlertHistoryPageState extends State<HealthAlertHistoryPage> {
       ),
     );
   }
-
 
   //////////////////////////////////////////EMPTY HISTORY PAGE//////////////////////////////////////////
   Widget _buildEmptyPage({
@@ -437,7 +529,7 @@ class _HealthAlertHistoryPageState extends State<HealthAlertHistoryPage> {
               ),
 
               child: Icon(
-                Icons.monitor_weight_outlined,
+                Icons.notifications_none_rounded,
                 size: 48,
                 color: colors.primary,
               ),

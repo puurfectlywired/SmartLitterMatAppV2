@@ -10,6 +10,7 @@ import '../../theme/theme_controller.dart';
 // PAGES
 import 'account_overview.dart';
 import '../../views/settings/system_setup.dart';
+import '../../views/settings/wifi_settings.dart';
 
 // WIDGETS
 import '../../widgets/app_bar.dart';
@@ -245,6 +246,39 @@ class _SettingsPageState extends State<SettingsPage> {
                   onTap: () {
                     navigateTo(
                       const SystemSetupPage(),
+                    );
+                  },
+                ),
+              ),
+
+              const SizedBox(height: 40),
+
+              ////////////////////////////////////////////WI-FI//////////////////////////////////////////
+              _sectionHeading('Wi-Fi'),
+
+              const SizedBox(height: 20),
+
+              _settingsContainer(
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+
+                  leading: Icon(
+                    Icons.wifi,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+
+                  title: const Text(
+                    'Wi-Fi Settings',
+                    style: TextStyle(fontSize: 16),
+                  ),
+
+                  trailing: const Icon(
+                    Icons.chevron_right,
+                  ),
+
+                  onTap: () {
+                    navigateTo(
+                      const WifiSettingsPage(),
                     );
                   },
                 ),

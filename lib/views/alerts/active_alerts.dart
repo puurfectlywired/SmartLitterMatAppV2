@@ -8,7 +8,7 @@ import '../../models/ammonia_model.dart';
 import '../../models/weight_alert_model.dart';
 import '../../models/frequency_alert_model.dart';
 
-//services
+//services 
 import '../../services/cat_profile_service.dart';
 import '../../services/ammonia_service.dart';
 import '../../services/weight_alert_service.dart';
@@ -464,7 +464,7 @@ class _AlertsPageState extends State<AlertsPage> {
                                   SizedBox(
                                     width: effectiveTabWidth,
                                     child: _alertTab(
-                                      title: 'Ammonia',
+                                      title: 'Cleaning',
                                       catId: null,
                                     ),
                                   ),
@@ -739,7 +739,6 @@ class _AlertsPageState extends State<AlertsPage> {
 Widget _buildWeightAlertCard(WeightAlert alert) {
 
   final colors = Theme.of(context).colorScheme;
-
   final isGain = alert.type == 'gain';
 
   return InkWell(
@@ -797,26 +796,13 @@ Widget _buildWeightAlertCard(WeightAlert alert) {
                       ),
                     ),
 
-                    // const SizedBox(height: 8),
-
-                    // Text(
-                    //   'A weight ${isGain ? "gain" : "loss"} '
-                    //   'of ${alert.weightChange.abs().toStringAsFixed(1)} lb '
-                    //   'was detected over approximately one week.',
-
-                    //   style: TextStyle(
-                    //     fontSize: 14,
-                    //     height: 1.4,
-                    //     color: colors.onSurfaceVariant,
-                    //   ),
-                    // ),
-
                     const SizedBox(height: 8),
 
                     Text(
-                    '${displayWeight(alert.previousWeight)}'
-                    ' → '
-                    '${displayWeight(alert.currentWeight)}',
+                      '${displayWeight(alert.previousWeight)}'
+                      ' → '
+                      '${displayWeight(alert.currentWeight)}'
+                      ' (${alert.formattedPercentChange})',
 
                       style: TextStyle(
                         fontSize: 13,
@@ -937,26 +923,13 @@ Widget _buildFrequencyAlertCard(FrequencyAlert alert) {
                       ),
                     ),
 
-                    // const SizedBox(height: 8),
-
-                    // Text(
-                    //   'Litter box visits have '
-                    //   '${isIncrease ? "increased" : "decreased"} '
-                    //   'by ${alert.percentChange.abs().toStringAsFixed(1)}% '
-                    //   'compared to the previous seven-day average.',
-
-                    //   style: TextStyle(
-                    //     fontSize: 14,
-                    //     height: 1.4,
-                    //     color: colors.onSurfaceVariant,
-                    //   ),
-                    // ),
-
                     const SizedBox(height: 8),
 
                     Text(
-                      '${alert.currentVisits} visits '
-                      '(Average: ${alert.averageVisits.toStringAsFixed(1)} visits/day)',
+                      '${alert.averageVisits.toStringAsFixed(1)}'
+                      ' → '
+                      '${alert.currentVisits.toStringAsFixed(1)} visits/day'
+                      ' (${alert.formattedPercentChange})',
 
                       style: TextStyle(
                         fontSize: 13,
@@ -1046,7 +1019,7 @@ Widget _buildFrequencyAlertCard(FrequencyAlert alert) {
 
         content: Text(
           'This alert will be moved to $catName\'s '
-          'weight alert history.',
+          'health alert history.',
           textAlign: TextAlign.center,
         ),
 

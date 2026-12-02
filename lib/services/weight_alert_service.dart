@@ -14,11 +14,11 @@ class WeightAlertService {
       FirebaseFirestore.instance;
 
   // WEIGHTS ARE STORED IN POUNDS
-  static const double weightThreshold = 1.0;
+  static const double weightThresholdPercent = 5.0;
 
-  // COMPARE MEASUREMENTS APPROXIMATELY ONE WEEK APART
+  // ROLLING AVERAGE SETTINGS
   static const int comparisonDays = 7;
-  static const int toleranceDays = 1;
+  static const int minimumDaysPerWindow = 3;
 
 
   //////////////////////////////////////////CURRENT USER//////////////////////////////////////////
@@ -72,6 +72,86 @@ class WeightAlertService {
         .collection('weight_alert_history');
   }
 
+  //////////////////////////////////////////CALCULATE DAILY WEIGHT AVERAGES//////////////////////////////////////////
+  static Map<DateTime, double> _calculateDailyAverages(
+    List<WeightMeasurement> measurements,
+  ) {
+
+    final Map<DateTime, List<double>> dailyWeights = {};
+
+    // GROUP WEIGHT MEASUREMENTS BY CALENDAR DAY
+    for (final measurement in measurements) {
+
+      // IGNORE INVALID WEIGHT MEASUREMENTS
+      if (!measurement.weight.isFinite ||
+          measurement.weight <= 0) {
+        continue;
+      }
+
+      final local = measurement.timestamp.toLocal();
+
+      final day = DateTime(
+        local.year,
+        local.month,
+        local.day,
+      );
+
+      dailyWeights
+          .putIfAbsent(day, () => <double>[])
+          .add(measurement.weight);
+    }
+
+    final Map<DateTime, double> dailyAverages = {};
+
+    // CALCULATE AVERAGE WEIGHT FOR EACH DAY
+    for (final entry in dailyWeights.entries) {
+
+      final totalWeight = entry.value.fold<double>(
+        0.0,
+        (sum, weight) => sum + weight,
+      );
+
+      dailyAverages[entry.key] =
+          totalWeight / entry.value.length;
+    }
+
+    return dailyAverages;
+  }
+
+  //////////////////////////////////////////CALCULATE ROLLING WEIGHT AVERAGE//////////////////////////////////////////
+  static double? _calculateRollingAverage({
+    required Map<DateTime, double> dailyAverages,
+    required DateTime startDate,
+    required DateTime endDate,
+  }) {
+
+    final List<double> weights = [];
+
+    // GET DAILY AVERAGES WITHIN THE DATE RANGE
+    for (final entry in dailyAverages.entries) {
+
+      final date = entry.key;
+
+      if (!date.isBefore(startDate) &&
+          !date.isAfter(endDate)) {
+
+        weights.add(entry.value);
+      }
+    }
+
+    // REQUIRE SUFFICIENT DATA
+    if (weights.length < minimumDaysPerWindow) {
+      return null;
+    }
+
+    // CALCULATE AVERAGE WEIGHT
+    final totalWeight = weights.fold<double>(
+      0.0,
+      (sum, weight) => sum + weight,
+    );
+
+    return totalWeight / weights.length;
+  }
 
   //////////////////////////////////////////CHECK WEIGHT HISTORY//////////////////////////////////////////
   static Future<void> checkWeightHistory(String catId) async {
@@ -81,7 +161,7 @@ class WeightAlertService {
         .orderBy('timestamp')
         .get();
 
-    if (snapshot.docs.length < 2) {
+    if (snapshot.docs.isEmpty) {
       return;
     }
 
@@ -89,94 +169,129 @@ class WeightAlertService {
         .map(WeightMeasurement.fromFirestore)
         .toList();
 
+    // CALCULATE DAILY WEIGHT AVERAGES
+    final dailyAverages =
+        _calculateDailyAverages(measurements);
+
+    // REQUIRE SUFFICIENT MEASURED DAYS
+    if (dailyAverages.length < minimumDaysPerWindow * 2) {
+      return;
+    }
+
+    // SORT MEASUREMENT DATES CHRONOLOGICALLY
+    final dates = dailyAverages.keys.toList()
+      ..sort();
+
+    final firstDate = dates.first;
+    final lastDate = dates.last;
+
+    // FIRST POSSIBLE 14-DAY COMPARISON
+    DateTime currentDate = DateTime(
+      firstDate.year,
+      firstDate.month,
+      firstDate.day + (comparisonDays * 2) - 1,
+    );
+
     // TRACK THE PREVIOUS ALERT DIRECTION
     String? previousAlertType;
 
-    // CHECK EACH MEASUREMENT IN CHRONOLOGICAL ORDER
-    for (int i = 1; i < measurements.length; i++) {
+    // CHECK EACH CALENDAR DAY
+    while (!currentDate.isAfter(lastDate)) {
 
-      final current = measurements[i];
-
-      WeightMeasurement? previous;
-
-      Duration? closestDifference;
-
-      // FIND MEASUREMENT CLOSEST TO SEVEN DAYS EARLIER
-      for (int j = 0; j < i; j++) {
-
-        final candidate = measurements[j];
-
-        final elapsed = current.timestamp.difference(
-          candidate.timestamp,
-        );
-
-        final days = elapsed.inMinutes / (60 * 24);
-
-        if (days < comparisonDays - toleranceDays ||
-            days > comparisonDays + toleranceDays) {
-          continue;
-        }
-
-        final difference = Duration(
-          milliseconds: (
-            elapsed.inMilliseconds -
-            const Duration(days: comparisonDays)
-                .inMilliseconds
-          ).abs(),
-        );
-
-        if (closestDifference == null ||
-            difference < closestDifference) {
-
-          previous = candidate;
-          closestDifference = difference;
-        }
-      }
-
-      if (previous == null) {
-        continue;
-      }
-
-      // CALCULATE WEIGHT CHANGE
-      final weightChange =
-          current.weight - previous.weight;
-
-      // DETERMINE ALERT TYPE
-      String? alertType;
-
-      if (weightChange >= weightThreshold - 0.000001) {
-        alertType = 'gain';
-      } else if (weightChange <= -weightThreshold + 0.000001) {
-        alertType = 'loss';
-      }
-
-      // RESET WHEN WEIGHT CHANGE RETURNS BELOW THRESHOLD
-      if (alertType == null) {
-        previousAlertType = null;
-        continue;
-      }
-
-      // AVOID REPEATING THE SAME CONTINUOUS TREND
-      if (alertType == previousAlertType) {
-        continue;
-      }
-
-      previousAlertType = alertType;
-
-      // GENERATE ALERT DOCUMENT ID
-      final alertId = FirebaseIdFormatter.weightAlert(
-        type: alertType,
-        timestamp: current.timestamp,
+      // MOST RECENT SEVEN-DAY WINDOW
+      final currentStartDate = DateTime(
+        currentDate.year,
+        currentDate.month,
+        currentDate.day - comparisonDays + 1,
       );
 
-      await _createWeightAlert(
-        catId: catId,
-        alertId: alertId,
-        type: alertType,
-        previousWeight: previous.weight,
-        currentWeight: current.weight,
-        weightChange: weightChange,
-        timestamp: current.timestamp,
+      // PREVIOUS SEVEN-DAY WINDOW
+      final previousEndDate = DateTime(
+        currentStartDate.year,
+        currentStartDate.month,
+        currentStartDate.day - 1,
+      );
+
+      final previousStartDate = DateTime(
+        previousEndDate.year,
+        previousEndDate.month,
+        previousEndDate.day - comparisonDays + 1,
+      );
+
+      // CALCULATE PREVIOUS SEVEN-DAY AVERAGE
+      final previousAverage = _calculateRollingAverage(
+        dailyAverages: dailyAverages,
+        startDate: previousStartDate,
+        endDate: previousEndDate,
+      );
+
+      // CALCULATE CURRENT SEVEN-DAY AVERAGE
+      final currentAverage = _calculateRollingAverage(
+        dailyAverages: dailyAverages,
+        startDate: currentStartDate,
+        endDate: currentDate,
+      );
+
+      // CHECK THAT BOTH WINDOWS HAVE SUFFICIENT DATA
+      if (previousAverage != null &&
+          currentAverage != null) {
+
+        // CALCULATE CHANGE BETWEEN WEEKLY AVERAGES
+        final weightChange =
+            currentAverage - previousAverage;
+
+        // CALCULATE PERCENTAGE WEIGHT CHANGE
+        final percentChange =
+            (weightChange / previousAverage) * 100;
+
+        // DETERMINE ALERT TYPE
+        String? alertType;
+
+        if (percentChange >= weightThresholdPercent - 0.000001) {
+
+          alertType = 'gain';
+
+        } else if (
+          percentChange <= -weightThresholdPercent + 0.000001
+        ) {
+
+          alertType = 'loss';
+        }
+
+        // RESET WHEN WEIGHT CHANGE RETURNS BELOW THRESHOLD
+        if (alertType == null) {
+
+          previousAlertType = null;
+
+        } else if (alertType != previousAlertType) {
+
+          // AVOID REPEATING THE SAME CONTINUOUS TREND
+          previousAlertType = alertType;
+
+          // GENERATE ALERT DOCUMENT ID
+          final alertId = FirebaseIdFormatter.weightAlert(
+            type: alertType,
+            timestamp: currentDate,
+          );
+
+          // CREATE WEIGHT ALERT
+          await _createWeightAlert(
+            catId: catId,
+            alertId: alertId,
+            type: alertType,
+            previousWeight: previousAverage,
+            currentWeight: currentAverage,
+            weightChange: weightChange,
+            timestamp: currentDate,
+          );
+        }
+      }
+
+      // MOVE BOTH WINDOWS FORWARD BY ONE CALENDAR DAY
+      currentDate = DateTime(
+        currentDate.year,
+        currentDate.month,
+        currentDate.day + 1,
       );
     }
   }

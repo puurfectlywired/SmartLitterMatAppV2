@@ -95,11 +95,17 @@ class FrequencyAlertService {
 
     final firstVisitDate = firstVisit.timestamp.toLocal();
 
+    // EXCLUDE FIRST DAY AS IT MAY BE INCOMPLETE
     final firstDay = DateTime(
       firstVisitDate.year,
       firstVisitDate.month,
-      firstVisitDate.day,
+      firstVisitDate.day + 1,
     );
+
+    // NO COMPLETED MONITORING DAYS
+    if (firstDay.isAfter(lastCompleteDay)) {
+      return;
+    }
 
     // GET DAILY VISIT COUNTS
     final dailyVisits =
@@ -109,50 +115,77 @@ class FrequencyAlertService {
       endDate: lastCompleteDay,
     );
 
-    // REQUIRE SEVEN BASELINE DAYS AND ONE EVALUATION DAY
-    if (dailyVisits.length <= comparisonDays) {
+    // REQUIRE TWO COMPLETE SEVEN-DAY WINDOWS
+    if (dailyVisits.length < comparisonDays * 2) {
       return;
     }
 
+    // TRACK THE PREVIOUS ALERT DIRECTION
     String? previousAlertType;
 
-    // CHECK EACH DAY AGAINST PREVIOUS SEVEN DAYS
-    for (int i = comparisonDays;
+    // CHECK EACH COMPLETED CALENDAR DAY
+    for (int i = (comparisonDays * 2) - 1;
         i < dailyVisits.length;
         i++) {
 
       final current = dailyVisits[i];
 
-      // CALCULATE BASELINE
-      double total = 0;
+      // CALCULATE PREVIOUS SEVEN-DAY TOTAL
+      double previousTotal = 0;
 
-      for (int j = i - comparisonDays; j < i; j++) {
-        total += dailyVisits[j].visitCount;
+      for (int j = i - (comparisonDays * 2) + 1;
+          j <= i - comparisonDays;
+          j++) {
+
+        previousTotal += dailyVisits[j].visitCount;
       }
 
-      final averageVisits = total / comparisonDays;
+      // CALCULATE CURRENT SEVEN-DAY TOTAL
+      double currentTotal = 0;
+
+      for (int j = i - comparisonDays + 1;
+          j <= i;
+          j++) {
+
+        currentTotal += dailyVisits[j].visitCount;
+      }
+
+      // CALCULATE PREVIOUS AND CURRENT AVERAGES
+      final previousAverage =
+          previousTotal / comparisonDays;
+
+      final currentAverage =
+          currentTotal / comparisonDays;
 
       // A ZERO BASELINE CANNOT PRODUCE A PERCENT CHANGE
-      if (averageVisits == 0) {
+      if (previousAverage == 0) {
+
         previousAlertType = null;
         continue;
       }
 
       // CALCULATE PERCENTAGE CHANGE
       final percentChange =
-          ((current.visitCount - averageVisits) /
-              averageVisits) * 100;
+          ((currentAverage - previousAverage) /
+              previousAverage) * 100;
 
+      // DETERMINE ALERT TYPE
       String? alertType;
 
-      if (percentChange >= frequencyThreshold) {
+      if (percentChange >= frequencyThreshold - 0.000001) {
+
         alertType = 'increase';
-      } else if (percentChange <= -frequencyThreshold) {
+
+      } else if (
+        percentChange <= -frequencyThreshold + 0.000001
+      ) {
+
         alertType = 'decrease';
       }
 
-      // RESET WHEN ACTIVITY RETURNS TO NORMAL
+      // RESET WHEN ACTIVITY RETURNS BELOW THRESHOLD
       if (alertType == null) {
+
         previousAlertType = null;
         continue;
       }
@@ -170,18 +203,18 @@ class FrequencyAlertService {
         timestamp: current.date,
       );
 
+      // CREATE FREQUENCY ALERT
       await _createFrequencyAlert(
         catId: catId,
         alertId: alertId,
         type: alertType,
-        averageVisits: averageVisits,
-        currentVisits: current.visitCount,
+        averageVisits: previousAverage,
+        currentVisits: currentAverage,
         percentChange: percentChange,
         timestamp: current.date,
       );
     }
   }
-
 
   //////////////////////////////////////////CREATE FREQUENCY ALERT//////////////////////////////////////////
   static Future<void> _createFrequencyAlert({
@@ -189,7 +222,7 @@ class FrequencyAlertService {
     required String alertId,
     required String type,
     required double averageVisits,
-    required int currentVisits,
+    required double currentVisits,
     required double percentChange,
     required DateTime timestamp,
   }) async {

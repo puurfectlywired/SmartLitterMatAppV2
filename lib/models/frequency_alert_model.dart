@@ -10,7 +10,7 @@ class FrequencyAlert {
   final String type;
 
   final double averageVisits;
-  final int currentVisits;
+  final double currentVisits;
   final double percentChange;
 
   final DateTime timestamp;
@@ -30,6 +30,13 @@ class FrequencyAlert {
     required this.status,
   });
 
+  //////////////////////////////////////////FORMATTED PERCENTAGE CHANGE//////////////////////////////////////////
+  String get formattedPercentChange {
+
+    final sign = percentChange > 0 ? '+' : '';
+
+    return '$sign${percentChange.toStringAsFixed(1)}%';
+  }
 
   //////////////////////////////////////////FROM FIRESTORE//////////////////////////////////////////
   factory FrequencyAlert.fromFirestore(
@@ -45,7 +52,7 @@ class FrequencyAlert {
       averageVisits:
           (data['averageVisits'] as num).toDouble(),
       currentVisits:
-          (data['currentVisits'] as num).toInt(),
+          (data['currentVisits'] as num).toDouble(),
       percentChange:
           (data['percentChange'] as num).toDouble(),
       timestamp:

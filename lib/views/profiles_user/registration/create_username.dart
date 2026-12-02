@@ -28,6 +28,16 @@ class _CreateUsernameState extends State<CreateUsername> {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController usernameController = TextEditingController();
 
+  //VALIDATE USERNAME
+  bool isValidUsername(String username) {
+
+    final usernameRegex = RegExp(
+      r'^[a-zA-Z0-9_]{3,30}$',
+    );
+
+    return usernameRegex.hasMatch(username);
+  }
+
   @override
   void dispose() {
     firstNameController.dispose();
@@ -37,6 +47,7 @@ class _CreateUsernameState extends State<CreateUsername> {
     super.dispose();
   }
 
+  ////////////////////////////////////////BUILD PAGE//////////////////////////////////////////
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -176,7 +187,10 @@ class _CreateUsernameState extends State<CreateUsername> {
                     width: 300,
                     child: TextField(
                       controller: usernameController,
-                      decoration: InputDecoration(
+                      autocorrect: false,
+                      textCapitalization: TextCapitalization.none,
+
+                      decoration: const InputDecoration(
                         labelText: 'Username',
                         border: OutlineInputBorder(),
                       ),
@@ -190,6 +204,23 @@ class _CreateUsernameState extends State<CreateUsername> {
                     width: 300,
                     child: ElevatedButton(
                       onPressed: () {
+
+                      // VALIDATE USERNAME
+                      final username = usernameController.text.trim();
+
+                      if (!isValidUsername(username)) {
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Username must contain 3–30 characters '
+                              'using only letters, numbers and underscores.',
+                            ),
+                          ),
+                        );
+
+                        return;
+                      }
 
                         // Get the information entered by the user
                         final userRegistration = UserRegistration(

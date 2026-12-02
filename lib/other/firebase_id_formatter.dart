@@ -48,25 +48,6 @@ class FirebaseIdFormatter {
   }
 
 
-  //////////////////////////////////////////FORMAT DATE AND TIME WITH SECONDS//////////////////////////////////////////
-  // EXAMPLE: nov-17-2026_8:18:32pm
-  static String formatDateTimeSeconds(DateTime date) {
-
-    final local = date.toLocal();
-
-    final hour = local.hour % 12 == 0
-        ? 12
-        : local.hour % 12;
-
-    final minute = local.minute.toString().padLeft(2, '0');
-    final second = local.second.toString().padLeft(2, '0');
-
-    final period = local.hour >= 12 ? 'pm' : 'am';
-
-    return '${formatDate(local)}_$hour:$minute:$second$period';
-  }
-
-
   //////////////////////////////////////////CAT PROFILE ID//////////////////////////////////////////
   // EXAMPLE: zeusu
   static String catProfile(String name) {
@@ -107,10 +88,10 @@ class FirebaseIdFormatter {
 
 
   //////////////////////////////////////////WEIGHT MEASUREMENT ID//////////////////////////////////////////
-  // EXAMPLE: nov-17-2026_8:18:32pm
+  // EXAMPLE: nov-17-2026_8:18pm
   static String weightMeasurement(DateTime timestamp) {
 
-    return formatDateTimeSeconds(timestamp);
+    return formatDateTime(timestamp);
   }
 
 
@@ -146,10 +127,10 @@ class FirebaseIdFormatter {
 
 
   //////////////////////////////////////////LITTER VISIT ID//////////////////////////////////////////
-  // EXAMPLE: nov-17-2026_8:18:32pm
+  // EXAMPLE: nov-17-2026_8:18pm
   static String litterVisit(DateTime timestamp) {
 
-    return formatDateTimeSeconds(timestamp);
+    return formatDateTime(timestamp);
   }
 
 

@@ -28,6 +28,32 @@ class WeightAlert {
     required this.status,
   });
 
+  //////////////////////////////////////////PERCENTAGE WEIGHT CHANGE//////////////////////////////////////////
+  double? get percentChange {
+
+    if (previousWeight <= 0 || !previousWeight.isFinite ||
+        !weightChange.isFinite) {
+      return null;
+    }
+
+    return (weightChange / previousWeight) * 100;
+  }
+
+
+  //////////////////////////////////////////FORMATTED PERCENTAGE CHANGE//////////////////////////////////////////
+  String get formattedPercentChange {
+
+    final percent = percentChange;
+
+    if (percent == null) {
+      return 'N/A';
+    }
+
+    final sign = percent > 0 ? '+' : '';
+
+    return '$sign${percent.toStringAsFixed(1)}%';
+  }
+
   //////////////////////////////////////////FROM FIRESTORE//////////////////////////////////////////
   factory WeightAlert.fromFirestore(
     DocumentSnapshot<Map<String, dynamic>> doc,
