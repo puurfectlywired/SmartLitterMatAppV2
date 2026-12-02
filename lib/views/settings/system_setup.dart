@@ -101,7 +101,7 @@ class _SystemSetupPageState extends State<SystemSetupPage> {
           'Ensure that your litter box is clean and '
           'your Smart Mat is powered on before continuing.\n\n'
           'Confirming will request an ammonia baseline '
-          'calibration, which takes approximately 5 minutes.',
+          'calibration, which takes approximately 15 minutes.',
           textAlign: TextAlign.center,
         ),
 
@@ -258,20 +258,6 @@ class _SystemSetupPageState extends State<SystemSetupPage> {
                 ),
               ),
             ],
-          ),
-
-          const SizedBox(height: 20),
-
-          // CALIBRATION INSTRUCTIONS
-          Text(
-            'Ensure that your litter box is clean and '
-            'your Smart Mat is powered on before '
-            'beginning calibration.',
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.4,
-              color: colors.onSurfaceVariant,
-            ),
           ),
 
           const SizedBox(height: 20),

@@ -7,12 +7,14 @@ import '../../models/cat_profile_model.dart';
 import '../../models/ammonia_model.dart';
 import '../../models/weight_alert_model.dart';
 import '../../models/frequency_alert_model.dart';
+import '../../models/id_alert_model.dart';
 
 //services 
 import '../../services/cat_profile_service.dart';
 import '../../services/ammonia_service.dart';
 import '../../services/weight_alert_service.dart';
 import '../../services/frequency_alert_service.dart';
+import '../../services/id_alert_service.dart';
 
 //widgets
 import '../../widgets/app_bar.dart';
@@ -61,9 +63,26 @@ class _AlertsPageState extends State<AlertsPage> {
   bool isLoading = true;
   String? loadError;
 
+
+  //////////////////////////////////////////IDENTIFICATION ALERTS//////////////////////////////////////////
+  bool IdTabSelected = false;
+
+  late final Stream<List<IdAlert>>
+      _IdAlertStream;
+
+  final Set<String> _confirmingIds = {};
+
+  final Map<String, Future<String>>
+      _IdImageUrls = {};
+
+
   @override
   void initState() {
     super.initState();
+
+    _IdAlertStream =
+        IdAlertService.watchAlerts();
+
     _loadData();
   }
 
@@ -265,7 +284,7 @@ class _AlertsPageState extends State<AlertsPage> {
         const SnackBar(
           content: Text(
             'Ammonia recalibration requested. '
-            'The cycle will take approximately 5 minutes.',
+            'The cycle will take approximately 15 minutes.',
           ),
         ),
       );
@@ -327,7 +346,7 @@ class _AlertsPageState extends State<AlertsPage> {
         content: const Text(
           'Have you cleaned the litter box?\n\n'
           'Confirming will request a new ammonia baseline '
-          'calibration, which takes approximately 5 minutes.',
+          'calibration, which takes approximately 15 minutes.',
           textAlign: TextAlign.center,
         ),
 
@@ -439,7 +458,7 @@ class _AlertsPageState extends State<AlertsPage> {
                         builder: (context, constraints) {
 
                           final int tabCount =
-                              catProfiles.length + 1;
+                              catProfiles.length + 2;
 
                           const double minTabWidth = 110;
 
@@ -460,12 +479,22 @@ class _AlertsPageState extends State<AlertsPage> {
                               child: Row(
                                 children: [
 
-                                  // AMMONIA TAB
+                                  // CLEANING TAB
                                   SizedBox(
                                     width: effectiveTabWidth,
                                     child: _alertTab(
                                       title: 'Cleaning',
                                       catId: null,
+                                    ),
+                                  ),
+
+                                  // IDENTIFICATION TAB
+                                  SizedBox(
+                                    width: effectiveTabWidth,
+                                    child: _alertTab(
+                                      title: 'Confirm Cat',
+                                      catId: null,
+                                      isId: true,
                                     ),
                                   ),
 
@@ -506,6 +535,11 @@ class _AlertsPageState extends State<AlertsPage> {
   Widget _buildAlertContent() {
 
     final colors = Theme.of(context).colorScheme;
+
+    // IDENTIFICATION ALERTS
+    if (IdTabSelected) {
+      return _buildIdContent();
+    }
 
     // CAT HEALTH ALERTS - weight and frequency
     if (selectedCatId != null) {
@@ -734,6 +768,325 @@ class _AlertsPageState extends State<AlertsPage> {
     );
   }
 
+  //////////////////////////////////////////IDENTIFICATION ALERT CONTENT//////////////////////////////////////////
+  Widget _buildIdContent() {
+
+    return StreamBuilder<List<IdAlert>>(
+
+      stream: _IdAlertStream,
+
+      builder: (context, snapshot) {
+
+        // ERROR LOADING ALERTS
+        if (snapshot.hasError) {
+
+          debugPrint(
+            'IDENTIFICATION ALERT ERROR: ${snapshot.error}',
+          );
+
+          return const Center(
+            child: Text(
+              'Unable to load identification alerts.',
+            ),
+          );
+        }
+
+        // LOADING ALERTS
+        if (!snapshot.hasData) {
+
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
+        }
+
+
+        final alerts = snapshot.data!;
+
+
+        // NO PENDING IDENTIFICATION ALERTS
+        if (alerts.isEmpty) {
+          return _buildEmptyPage();
+        }
+
+
+        // DISPLAY IDENTIFICATION ALERTS
+        return ListView.separated(
+
+          padding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 10,
+          ),
+
+          itemCount: alerts.length,
+
+          separatorBuilder: (context, index) =>
+              const SizedBox(height: 15),
+
+          itemBuilder: (context, index) {
+
+            return _buildIdAlertCard(
+              alerts[index],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  //////////////////////////////////////////IDENTIFICATION ALERT CARD//////////////////////////////////////////
+  Widget _buildIdAlertCard(
+    IdAlert alert,
+  ) {
+
+    final colors = Theme.of(context).colorScheme;
+
+    final isConfirming =
+        _confirmingIds.contains(alert.id);
+
+    final catName = catProfiles
+        .where((cat) => cat.id == alert.catId)
+        .map((cat) => cat.name)
+        .firstOrNull ?? alert.candidate;
+
+
+    return InkWell(
+
+      onTap: isConfirming
+          ? null
+          : () => _confirmId(alert),
+
+      borderRadius: BorderRadius.circular(25),
+
+      child: Container(
+
+        padding: const EdgeInsets.all(20),
+
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(25),
+        ),
+
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+
+          children: [
+
+            // ALERT HEADER
+            Row(
+              children: [
+
+                Container(
+                  width: 55,
+                  height: 55,
+
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerHighest,
+                    shape: BoxShape.circle,
+                  ),
+
+                  child: Icon(
+                    Icons.person_search_outlined,
+                    color: colors.primary,
+                    size: 30,
+                  ),
+                ),
+
+                const SizedBox(width: 15),
+
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment:
+                        CrossAxisAlignment.start,
+
+                    children: [
+
+                      Text(
+                        'Is this $catName?',
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: colors.onSurface,
+                        ),
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      Text(
+                        'Detected: '
+                        '${formatAppDate(alert.timestamp)}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 20),
+
+
+            // CAPTURED IDENTIFICATION IMAGE
+            _buildIdImage(alert),
+
+            const SizedBox(height: 15),
+
+
+            // RECORDED WEIGHT
+            Row(
+              mainAxisAlignment:
+                  MainAxisAlignment.spaceBetween,
+
+              children: [
+
+                Text(
+                  'Recorded weight',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+
+                Text(
+                  displayWeight(alert.weight),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: colors.onSurface,
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 15),
+
+            Divider(color: colors.outlineVariant),
+
+            const SizedBox(height: 10),
+
+
+            // IDENTIFICATION RESULTS
+            Text(
+              'Identification Results',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: colors.onSurface,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            _buildIdResult(
+              title: 'Weight',
+              confirmed: alert.weightConfirmed,
+            ),
+
+            const SizedBox(height: 10),
+
+            _buildIdResult(
+              title: 'Bluetooth Tag',
+              confirmed: alert.bleConfirmed,
+            ),
+
+            const SizedBox(height: 10),
+
+            _buildIdResult(
+              title: 'Image Recognition',
+              confirmed: alert.cameraConfirmed,
+            ),
+
+            const SizedBox(height: 18),
+
+            Divider(
+              height: 1,
+              color: colors.outlineVariant,
+            ),
+
+            const SizedBox(height: 14),
+
+
+            // CONFIRMATION PROMPT
+            Row(
+              mainAxisAlignment:
+                  MainAxisAlignment.spaceBetween,
+
+              children: [
+
+                Text(
+                  isConfirming
+                      ? 'Saving visit...'
+                      : 'Tap to confirm identity',
+
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: colors.primary,
+                  ),
+                ),
+
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: colors.primary,
+                  size: 22,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  //////////////////////////////////////////IDENTIFICATION RESULT//////////////////////////////////////////
+  Widget _buildIdResult({
+    required String title,
+    required bool confirmed,
+  }) {
+
+    final colors = Theme.of(context).colorScheme;
+
+    final resultColor = confirmed
+        ? Colors.green
+        : Colors.red;
+
+    return Row(
+      children: [
+
+        Icon(
+          confirmed
+              ? Icons.check_circle_outline
+              : Icons.info_outline,
+
+          color: resultColor,
+          size: 20,
+        ),
+
+        const SizedBox(width: 10),
+
+        Expanded(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 13,
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ),
+
+        Text(
+          confirmed ? 'Matched' : 'Unconfirmed',
+
+          style: TextStyle(
+            fontSize: 13,
+            color: resultColor,
+          ),
+        ),
+      ],
+    );
+  }
 
 //////////////////////////////////////////WEIGHT ALERT CARD//////////////////////////////////////////
 Widget _buildWeightAlertCard(WeightAlert alert) {
@@ -860,6 +1213,270 @@ Widget _buildWeightAlertCard(WeightAlert alert) {
     ),
   );
 }
+
+
+//////////////////////////////////////////IDENTIFICATION IMAGE//////////////////////////////////////////
+Widget _buildIdImage(
+  IdAlert alert,
+) {
+
+  final colors = Theme.of(context).colorScheme;
+
+  if (alert.imagePath.isEmpty) {
+    return _buildUnavailableIdImage();
+  }
+
+
+  // CACHE IMAGE URL REQUEST
+  final imageFuture =
+      _IdImageUrls.putIfAbsent(
+    alert.imagePath,
+    () => IdAlertService.getImageUrl(
+      alert.imagePath,
+    ),
+  );
+
+
+  return ClipRRect(
+
+    borderRadius: BorderRadius.circular(15),
+
+    child: FutureBuilder<String>(
+
+      future: imageFuture,
+
+      builder: (context, snapshot) {
+
+        // IMAGE ERROR
+        if (snapshot.hasError) {
+          return _buildUnavailableIdImage();
+        }
+
+
+        // LOADING IMAGE
+        if (!snapshot.hasData) {
+
+          return Container(
+            height: 200,
+            width: double.infinity,
+            color: colors.surfaceContainerHighest,
+
+            child: const Center(
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
+
+
+        // DISPLAY CAPTURED IMAGE
+        return Image.network(
+
+          snapshot.data!,
+
+          width: double.infinity,
+          height: 220,
+
+          fit: BoxFit.contain,
+
+          webHtmlElementStrategy:
+              WebHtmlElementStrategy.fallback,
+
+          errorBuilder: (context, error, stackTrace) {
+
+            return _buildUnavailableIdImage();
+          },
+        );
+      },
+    ),
+  );
+}
+
+
+  //////////////////////////////////////////UNAVAILABLE IDENTIFICATION IMAGE//////////////////////////////////////////
+  Widget _buildUnavailableIdImage() {
+
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+
+      height: 200,
+      width: double.infinity,
+
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(15),
+      ),
+
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+
+        children: [
+
+          Icon(
+            Icons.broken_image_outlined,
+            size: 40,
+            color: colors.onSurfaceVariant,
+          ),
+
+          const SizedBox(height: 10),
+
+          Text(
+            'Identification image unavailable',
+            style: TextStyle(
+              fontSize: 13,
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+
+  //////////////////////////////////////////CONFIRM CAT IDENTIFICATION//////////////////////////////////////////
+  Future<void> _confirmId(
+    IdAlert alert,
+  ) async {
+
+    if (_confirmingIds.contains(alert.id)) {
+      return;
+    }
+
+    final colors = Theme.of(context).colorScheme;
+
+    final catName = catProfiles
+        .where((cat) => cat.id == alert.catId)
+        .map((cat) => cat.name)
+        .firstOrNull ?? alert.candidate;
+
+
+    // CONFIRMATION DIALOG
+    final confirmed = await showDialog<bool>(
+
+      context: context,
+
+      builder: (dialogContext) => AlertDialog(
+
+        backgroundColor: colors.surfaceContainerHigh,
+
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(25),
+        ),
+
+        title: const Text(
+          'Confirm Cat Identity?',
+          textAlign: TextAlign.center,
+        ),
+
+        content: Text(
+          'Can you confirm that the cat in this image '
+          'is $catName?\n\n'
+          'The recorded weight and litter box visit '
+          'will be added to $catName\'s profile.',
+          textAlign: TextAlign.center,
+        ),
+
+        actionsAlignment: MainAxisAlignment.spaceEvenly,
+
+        actions: [
+
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, false),
+
+            child: const Text('Cancel'),
+          ),
+
+          ElevatedButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, true),
+
+            child: const Text('Confirm'),
+          ),
+        ],
+      ),
+    );
+
+
+    if (!mounted || confirmed != true) return;
+
+    if (_confirmingIds.contains(alert.id)) {
+      return;
+    }
+
+
+    // PREVENT MULTIPLE CONFIRMATION REQUESTS
+    setState(() {
+      _confirmingIds.add(alert.id);
+    });
+
+    try {
+
+      // TRANSFER VISIT DATA TO CAT PROFILE
+      await IdAlertService.confirmId(
+        logId: alert.id,
+        catId: alert.catId,
+      );
+
+      _IdImageUrls.remove(alert.imagePath);
+
+      if (!mounted) return;
+
+
+      // CONFIRM SUCCESSFUL TRANSFER
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Visit successfully added to '
+            '$catName\'s profile.',
+          ),
+        ),
+      );
+
+
+      // CHECK FOR NEW HEALTH ALERTS
+      try {
+
+        await WeightAlertService.checkWeightHistory(
+          alert.catId,
+        );
+
+        await FrequencyAlertService.checkFrequencyHistory(
+          alert.catId,
+        );
+
+      } catch (e) {
+
+        debugPrint(
+          'HEALTH ALERT CHECK ERROR: $e',
+        );
+      }
+
+
+    } catch (e) {
+
+      debugPrint('IDENTIFICATION CONFIRMATION ERROR: $e');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Unable to confirm identification: $e',
+          ),
+        ),
+      );
+
+
+    } finally {
+
+      if (mounted) {
+        setState(() {
+          _confirmingIds.remove(alert.id);
+        });
+      }
+    }
+  }
 
 
 //////////////////////////////////////////FREQUENCY ALERT CARD//////////////////////////////////////////
@@ -1215,14 +1832,19 @@ Widget _buildFrequencyAlertCard(FrequencyAlert alert) {
   Widget _alertTab({
     required String title,
     required String? catId,
+    bool isId = false,
   }) {
 
     final colors = Theme.of(context).colorScheme;
-    final bool selected = selectedCatId == catId;
+    final bool selected = isId
+        ? IdTabSelected
+        : !IdTabSelected &&
+            selectedCatId == catId;
 
     return GestureDetector(
       onTap: () {
         setState(() {
+          IdTabSelected = isId;
           selectedCatId = catId;
         });
       },
