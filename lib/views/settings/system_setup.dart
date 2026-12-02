@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
+//pages
+import 'wifi_settings.dart';
+
 //services
 import '../../services/ammonia_service.dart';
 
 //widgets
 import '../../widgets/app_bar.dart';
 import '../../widgets/drawer.dart';
+
 
 //////////////////////////////////////////SYSTEM SETUP PAGE//////////////////////////////////////////
 class SystemSetupPage extends StatefulWidget {
@@ -21,6 +25,22 @@ class SystemSetupPage extends StatefulWidget {
 class _SystemSetupPageState extends State<SystemSetupPage> {
 
   bool isCalibrating = false;
+
+
+  //////////////////////////////////////////NAVIGATE TO WI-FI SETUP//////////////////////////////////////////
+  void _openWifiSetup() {
+
+    Navigator.push(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (_, __, ___) =>
+            const WifiSettingsPage(),
+
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+      ),
+    );
+  }
 
 
   //////////////////////////////////////////REQUEST AMMONIA CALIBRATION//////////////////////////////////////////
@@ -169,6 +189,16 @@ class _SystemSetupPageState extends State<SystemSetupPage> {
 
           children: [
 
+            //////////////////////////////////////////WI-FI SETUP//////////////////////////////////////////
+            _sectionHeading('Wi-Fi'),
+
+            const SizedBox(height: 20),
+
+            _buildWifiSetupCard(),
+
+            const SizedBox(height: 40),
+
+
             //////////////////////////////////////////AMMONIA SENSOR//////////////////////////////////////////
             _sectionHeading('Ammonia Sensor'),
 
@@ -176,8 +206,117 @@ class _SystemSetupPageState extends State<SystemSetupPage> {
 
             _buildAmmoniaCalibrationCard(),
 
+            const SizedBox(height: 20),
+
           ],
         ),
+      ),
+    );
+  }
+
+
+  //////////////////////////////////////////WI-FI SETUP CARD//////////////////////////////////////////
+  Widget _buildWifiSetupCard() {
+
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(25),
+      ),
+
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+
+        children: [
+
+          // WI-FI SETUP INFORMATION
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+
+            children: [
+
+              // WI-FI ICON
+              Container(
+                width: 55,
+                height: 55,
+
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerHighest,
+                  shape: BoxShape.circle,
+                ),
+
+                child: Icon(
+                  Icons.wifi_rounded,
+                  size: 30,
+                  color: colors.primary,
+                ),
+              ),
+
+              const SizedBox(width: 15),
+
+              // WI-FI TITLE AND DESCRIPTION
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+
+                  children: [
+
+                    Text(
+                      'Wi-Fi Setup',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: colors.onSurface,
+                      ),
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    Text(
+                      'Connect your Smart Mat to '
+                      'your home Wi-Fi network.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 20),
+
+          // WI-FI SETUP BUTTON
+          SizedBox(
+            width: double.infinity,
+
+            child: ElevatedButton(
+
+              onPressed: _openWifiSetup,
+
+              style: ElevatedButton.styleFrom(
+                backgroundColor: colors.primary,
+                foregroundColor: colors.onPrimary,
+
+                padding: const EdgeInsets.symmetric(
+                  vertical: 14,
+                ),
+              ),
+
+              child: const Text(
+                'Set Up Wi-Fi',
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

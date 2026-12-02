@@ -11,7 +11,6 @@ import '../../theme/theme_controller.dart';
 // PAGES
 import 'account_overview.dart';
 import '../../views/settings/system_setup.dart';
-import '../../views/settings/wifi_settings.dart';
 
 // services
 import '../../services/power_service.dart';
@@ -443,7 +442,7 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(height: 40),
 
               ////////////////////////////////////////////SETUP//////////////////////////////////////////
-              _sectionHeading('Setup'),
+              _sectionHeading('System Setup'),
 
               const SizedBox(height: 20),
 
@@ -475,38 +474,38 @@ class _SettingsPageState extends State<SettingsPage> {
 
               const SizedBox(height: 40),
 
-              ////////////////////////////////////////////WI-FI//////////////////////////////////////////
-              _sectionHeading('Wi-Fi'),
+              // ////////////////////////////////////////////WI-FI//////////////////////////////////////////
+              // _sectionHeading('Wi-Fi'),
 
-              const SizedBox(height: 20),
+              // const SizedBox(height: 20),
 
-              _settingsContainer(
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
+              // _settingsContainer(
+              //   child: ListTile(
+              //     contentPadding: EdgeInsets.zero,
 
-                  leading: Icon(
-                    Icons.wifi,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
+              //     leading: Icon(
+              //       Icons.wifi,
+              //       color: Theme.of(context).colorScheme.primary,
+              //     ),
 
-                  title: const Text(
-                    'Wi-Fi Settings',
-                    style: TextStyle(fontSize: 16),
-                  ),
+              //     title: const Text(
+              //       'Wi-Fi Setup',
+              //       style: TextStyle(fontSize: 16),
+              //     ),
 
-                  trailing: const Icon(
-                    Icons.chevron_right,
-                  ),
+              //     trailing: const Icon(
+              //       Icons.chevron_right,
+              //     ),
 
-                  onTap: () {
-                    navigateTo(
-                      const WifiSettingsPage(),
-                    );
-                  },
-                ),
-              ),
+              //     onTap: () {
+              //       navigateTo(
+              //         const WifiSettingsPage(),
+              //       );
+              //     },
+              //   ),
+              // ),
 
-              const SizedBox(height: 40),
+              // const SizedBox(height: 40),
 
               ////////////////////////////////////////////ACCOUNT//////////////////////////////////////////
               _sectionHeading('Account'),

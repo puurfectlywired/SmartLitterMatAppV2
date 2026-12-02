@@ -1434,13 +1434,6 @@ Widget _buildIdImage(
 
                       const SizedBox(height: 20),
 
-
-                      // CAPTURED IDENTIFICATION IMAGE
-                      _buildIdImage(alert),
-
-                      const SizedBox(height: 20),
-
-
                       // AVAILABLE CAT PROFILES
                       ...catProfiles.map((cat) {
 
