@@ -1565,7 +1565,6 @@ Widget _buildIdImage(
                                     ),
                                   ),
 
-
                                   // SELECTION ICON
                                   Icon(
 
@@ -1589,7 +1588,6 @@ Widget _buildIdImage(
                       Divider(color: colors.outlineVariant),
 
                       const SizedBox(height: 10),
-
 
                       // CONFIRMATION DESCRIPTION
                       Text(

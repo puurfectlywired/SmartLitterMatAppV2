@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'dart:async';
 
 // GLOBAL VARIABLES
 import '../../other/global_variables.dart';
@@ -11,6 +12,9 @@ import '../../theme/theme_controller.dart';
 import 'account_overview.dart';
 import '../../views/settings/system_setup.dart';
 import '../../views/settings/wifi_settings.dart';
+
+// services
+import '../../services/power_service.dart';
 
 // WIDGETS
 import '../../widgets/app_bar.dart';
@@ -32,6 +36,14 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
 
   ThemeMode selectedTheme = ThemeController.themeMode.value;
+
+  //////////////////////////////////////////POWER CONTROL//////////////////////////////////////////
+  bool isRequestingShutdown = false;
+
+  String? shutdownStatus;
+  String? shutdownError;
+
+  StreamSubscription<String>? _shutdownSubscription;
 
 
   //////////////////////////////////////////CHANGE THEME//////////////////////////////////////////
@@ -59,6 +71,216 @@ class _SettingsPageState extends State<SettingsPage> {
         reverseTransitionDuration: Duration.zero,
       ),
     );
+  }
+
+
+  //////////////////////////////////////////CONFIRM SHUTDOWN//////////////////////////////////////////
+  Future<void> _confirmShutdown() async {
+
+    if (isRequestingShutdown) return;
+
+    final colors = Theme.of(context).colorScheme;
+
+    final bool? confirmed = await showDialog<bool>(
+
+      context: context,
+
+      builder: (dialogContext) => AlertDialog(
+
+        backgroundColor: colors.surfaceContainerHigh,
+
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(25),
+        ),
+
+        icon: Icon(
+          Icons.power_settings_new_rounded,
+          color: colors.primary,
+          size: 40,
+        ),
+
+        title: const Text(
+          'Shut Down Litter Mat?',
+          textAlign: TextAlign.center,
+        ),
+
+        content: Text(
+          'All monitoring will stop when the litter mat '
+          'is shut down. You will need to manually power '
+          'it on to resume monitoring.\n\n'
+          'Allow approximately _ minutes for shutdown '
+          'and blah blah ',
+          // 'off before unplugging the mat.',
+
+          textAlign: TextAlign.center,
+
+          style: TextStyle(
+            fontSize: 14,
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+
+        actionsAlignment: MainAxisAlignment.spaceEvenly,
+
+        actions: [
+
+          // CANCEL SHUTDOWN
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext, false);
+            },
+            child: const Text('Cancel'),
+          ),
+
+          // CONFIRM SHUTDOWN
+          ElevatedButton(
+
+            onPressed: () {
+              Navigator.pop(dialogContext, true);
+            },
+
+            style: ElevatedButton.styleFrom(
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
+            ),
+
+            child: const Text('Shut Down'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || confirmed != true) return;
+
+    await _requestShutdown();
+  }
+
+  //////////////////////////////////////////REQUEST LITTER MAT SHUTDOWN//////////////////////////////////////////
+  Future<void> _requestShutdown() async {
+
+    // PREVENT MULTIPLE SHUTDOWN REQUESTS
+    if (isRequestingShutdown) return;
+
+    setState(() {
+      isRequestingShutdown = true;
+      shutdownStatus = 'sending';
+      shutdownError = null;
+    });
+
+    try {
+
+      // CANCEL ANY PREVIOUS STATUS LISTENER
+      await _shutdownSubscription?.cancel();
+
+      if (!mounted) return;
+
+      // SEND SHUTDOWN COMMAND TO FIRESTORE
+      final requestId = await PowerService.requestShutdown();
+
+      if (!mounted) return;
+
+      setState(() {
+        shutdownStatus = 'pending';
+      });
+
+      // LISTEN FOR RESPONSE FROM RASPBERRY PI
+      _shutdownSubscription =
+          PowerService.watchShutdownStatus(requestId).listen(
+
+        (status) {
+
+          if (!mounted) return;
+
+          setState(() {
+
+            shutdownStatus = status;
+
+            // ALLOW ANOTHER REQUEST IF SHUTDOWN WAS REJECTED
+            if (status == 'failed' || status == 'rejected') {
+
+              isRequestingShutdown = false;
+
+              shutdownError = status == 'failed'
+                  ? 'The litter mat was unable to shut down.'
+                  : 'The shutdown request was rejected.';
+            }
+          });
+
+          // SHUTDOWN ACCEPTED BY RASPBERRY PI
+          if (status == 'shutting_down') {
+
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'The litter mat is shutting down. '
+                  'Allow approximately 3 minutes before '
+                  'checking that it has powered off.',
+                ),
+                duration: Duration(seconds: 8),
+              ),
+            );
+          }
+
+          // SHUTDOWN FAILED OR REJECTED
+          if (status == 'failed' || status == 'rejected') {
+
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(shutdownError!),
+              ),
+            );
+          }
+        },
+
+        onError: (error) {
+
+          debugPrint('SHUTDOWN STATUS ERROR: $error');
+
+          if (!mounted) return;
+
+          setState(() {
+            shutdownError =
+                'Unable to verify shutdown status. '
+                'Check the litter mat before trying again.';
+          });
+
+          // KEEP BUTTON DISABLED BECAUSE THE REQUEST
+          // MAY ALREADY HAVE BEEN ACCEPTED BY THE PI
+        },
+      );
+
+    } catch (e) {
+
+      debugPrint('SHUTDOWN REQUEST ERROR: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        shutdownStatus = 'request_error';
+
+        shutdownError =
+            'Unable to confirm that the shutdown request '
+            'was sent. Check your internet connection '
+            'and the litter mat before trying again.';
+
+        // KEEP BUTTON DISABLED IF DELIVERY IS UNCERTAIN
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(shutdownError!),
+        ),
+      );
+    }
+  }
+
+  // DISPOSE
+  @override
+  void dispose() {
+
+    _shutdownSubscription?.cancel();
+
+    super.dispose();
   }
 
   ////////////////////////////////////////////BUILD PAGE//////////////////////////////////////////
@@ -319,6 +541,19 @@ class _SettingsPageState extends State<SettingsPage> {
 
               const SizedBox(height: 40),
 
+              ////////////////////////////////////////////POWER//////////////////////////////////////////
+              _sectionHeading('Power'),
+
+              const SizedBox(height: 20),
+
+              _buildShutdownButton(),
+
+              const SizedBox(height: 12),
+
+              _buildShutdownStatus(),
+
+              const SizedBox(height: 40),
+
             ],
           ),
         ),
@@ -373,4 +608,161 @@ class _SettingsPageState extends State<SettingsPage> {
       child: child,
     );
   }
+
+  //////////////////////////////////////////SHUTDOWN BUTTON//////////////////////////////////////////
+  Widget _buildShutdownButton() {
+
+    final colors = Theme.of(context).colorScheme;
+
+    return SizedBox(
+
+      width: double.infinity,
+      height: 60,
+
+      child: OutlinedButton.icon(
+
+        onPressed: isRequestingShutdown
+            ? null
+            : _confirmShutdown,
+
+        icon: Icon(
+          Icons.power_settings_new_rounded,
+          size: 24,
+        ),
+
+        label: Text(
+          isRequestingShutdown
+              ? shutdownStatus == 'shutting_down'
+                  ? 'Shutting Down...'
+                  : shutdownStatus == 'request_error'
+                      ? 'Shutdown Status Unknown'
+                      : 'Shutdown Requested...'
+              : 'Shut Down Litter Mat',
+
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+
+        style: OutlinedButton.styleFrom(
+          foregroundColor: colors.primary,
+
+          disabledForegroundColor:
+              colors.onSurfaceVariant,
+
+          side: BorderSide(
+            color: isRequestingShutdown
+                ? colors.outlineVariant
+                : colors.primary,
+          ),
+
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+        ),
+      ),
+    );
+  }
+
+  //////////////////////////////////////////SHUTDOWN STATUS//////////////////////////////////////////
+  Widget _buildShutdownStatus() {
+
+    final colors = Theme.of(context).colorScheme;
+
+    String message =
+        'Safely shut down your Smart Mat before '
+        'disconnecting its power supply.';
+
+    Color messageColor = colors.onSurfaceVariant;
+
+    bool showProgress = false;
+
+
+    // SENDING REQUEST TO FIRESTORE
+    if (shutdownStatus == 'sending') {
+
+      message = 'Sending shutdown request...';
+
+      showProgress = true;
+    }
+
+
+    // WAITING FOR RESPONSE FROM RASPBERRY PI
+    if (shutdownStatus == 'pending') {
+
+      message =
+          'Shutdown requested. Waiting for a response '
+          'from the litter mat.';
+
+      showProgress = true;
+    }
+
+
+    // RASPBERRY PI HAS ACCEPTED SHUTDOWN REQUEST
+    if (shutdownStatus == 'shutting_down') {
+
+      message =
+          'The litter mat is shutting down.\n\n'
+          'Allow approximately 3 minutes and confirm '
+          'that the Raspberry Pi has powered off '
+          'before unplugging the mat.';
+
+      messageColor = colors.primary;
+    }
+
+
+    // ERROR MESSAGE
+    if (shutdownError != null) {
+
+      message = shutdownError!;
+
+      messageColor = colors.error;
+
+      showProgress = false;
+    }
+
+    return Padding(
+
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+      ),
+
+      child: Column(
+
+        children: [
+
+          if (showProgress) ...[
+
+            const SizedBox(height: 5),
+
+            const SizedBox(
+              width: 22,
+              height: 22,
+
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+              ),
+            ),
+
+            const SizedBox(height: 15),
+          ],
+
+          Text(
+            message,
+
+            textAlign: TextAlign.center,
+
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.5,
+              color: messageColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+
 }
