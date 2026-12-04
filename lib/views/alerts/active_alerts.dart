@@ -955,7 +955,9 @@ class _AlertsPageState extends State<AlertsPage> {
                 ),
 
                 Text(
-                  displayWeight(alert.weight),
+                  alert.weight == null
+                      ? 'Weight unavailable'
+                      : displayWeight(alert.weight!),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -1605,28 +1607,63 @@ Widget _buildIdImage(
 
 
               // DIALOG BUTTONS
-              actionsAlignment: MainAxisAlignment.spaceEvenly,
+              actionsPadding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
 
               actions: [
 
-                TextButton(
+                Column(
+                  mainAxisSize: MainAxisSize.min,
 
-                  onPressed: () =>
-                      Navigator.pop(dialogContext),
+                  children: [
 
-                  child: const Text('Cancel'),
-                ),
+                    // CANCEL AND CONFIRM BUTTONS
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
 
-                ElevatedButton(
+                      children: [
 
-                  onPressed: selectedId == null
-                      ? null
-                      : () => Navigator.pop(
-                            dialogContext,
-                            selectedId,
-                          ),
+                        TextButton(
+                          onPressed: () =>
+                              Navigator.pop(dialogContext),
 
-                  child: const Text('Confirm'),
+                          child: const Text('Cancel'),
+                        ),
+
+                        ElevatedButton(
+                          onPressed: selectedId == null
+                              ? null
+                              : () => Navigator.pop(
+                                    dialogContext,
+                                    selectedId,
+                                  ),
+
+                          child: const Text('Confirm'),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    // DELETE FAULTY READING
+                    TextButton.icon(
+
+                      onPressed: () => Navigator.pop(
+                        dialogContext,
+                        '__delete__',
+                      ),
+
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        size: 18,
+                      ),
+
+                      label: const Text('Delete Reading'),
+
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.red,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             );
@@ -1638,6 +1675,12 @@ Widget _buildIdImage(
 
     // USER CANCELLED CONFIRMATION
     if (!mounted || confirmedCatId == null) {
+      return;
+    }
+
+    // USER REQUESTED DELETION
+    if (confirmedCatId == '__delete__') {
+      await _deleteIdAlert(alert);
       return;
     }
 
@@ -1727,6 +1770,124 @@ Widget _buildIdImage(
     }
   }
 
+  //////////////////////////////////////////DELETE IDENTIFICATION ALERT//////////////////////////////////////////
+  Future<void> _deleteIdAlert(
+    IdAlert alert,
+  ) async {
+
+    if (_confirmingIds.contains(alert.id)) {
+      return;
+    }
+
+    final colors = Theme.of(context).colorScheme;
+
+    // CONFIRM DELETION
+    final confirmed = await showDialog<bool>(
+
+      context: context,
+
+      builder: (dialogContext) => AlertDialog(
+
+        backgroundColor: colors.surfaceContainerHigh,
+
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(25),
+        ),
+
+        title: const Text(
+          'Delete Reading?',
+          textAlign: TextAlign.center,
+        ),
+
+        content: const Text(
+          'The recorded weight and litter box visit '
+          'will be permanently deleted and will not '
+          'be added to any cat profile.\n\n'
+          'This action cannot be undone.',
+          textAlign: TextAlign.center,
+        ),
+
+        actionsAlignment: MainAxisAlignment.spaceEvenly,
+
+        actions: [
+
+          TextButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, false),
+
+            child: const Text('Cancel'),
+          ),
+
+          ElevatedButton(
+
+            onPressed: () =>
+                Navigator.pop(dialogContext, true),
+
+            style: ElevatedButton.styleFrom(
+            // backgroundColor: const Color(0xFFC62828),
+            backgroundColor: Colors.red,
+            foregroundColor: Colors.white,
+          ),
+
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || confirmed != true) return;
+
+    if (_confirmingIds.contains(alert.id)) return;
+
+    // PREVENT MULTIPLE REQUESTS
+    setState(() {
+      _confirmingIds.add(alert.id);
+    });
+
+    try {
+
+      // DELETE FAULTY READING
+      await IdAlertService.deleteId(
+        logId: alert.id,
+      );
+
+      // REMOVE CACHED IMAGE URL
+      _IdImageUrls.remove(alert.imagePath);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Faulty reading successfully deleted.',
+          ),
+        ),
+      );
+
+    } catch (e) {
+
+      debugPrint('IDENTIFICATION DELETION ERROR: $e');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Unable to delete reading: $e',
+          ),
+        ),
+      );
+
+    } finally {
+
+      if (mounted) {
+
+        setState(() {
+          _confirmingIds.remove(alert.id);
+        });
+      }
+    }
+  }
 
   //////////////////////////////////////////CAT IMAGE PLACEHOLDER//////////////////////////////////////////
   Widget _buildCatPlaceholder() {

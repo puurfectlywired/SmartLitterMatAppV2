@@ -160,9 +160,12 @@ class IdAlertService {
 
 
       // VERIFY WEIGHT IS VALID
-      if (!alert.weight.isFinite || alert.weight <= 0) {
+      final weight = alert.weight;
+
+      if (weight == null || !weight.isFinite || weight <= 0) {
         throw Exception('Invalid weight measurement.');
       }
+
 
 
       // PREVENT DUPLICATE RECORDS
@@ -219,4 +222,45 @@ class IdAlertService {
       print('IDENTIFICATION CLEANUP ERROR: $e');
     }
   }
+
+  //////////////////////////////////////////DELETE IDENTIFICATION ALERT//////////////////////////////////////////
+  static Future<void> deleteId({
+    required String logId,
+  }) async {
+
+    // ORIGINAL IDENTIFICATION LOG
+    final logRef = _IdCollection.doc(logId);
+
+    // DELETE FAULTY READING IN ONE TRANSACTION
+    await _firestore.runTransaction((transaction) async {
+
+      // RETRIEVE ORIGINAL IDENTIFICATION LOG
+      final logSnapshot =
+          await transaction.get(logRef);
+
+      if (!logSnapshot.exists) {
+        throw Exception(
+          'This identification alert no longer exists.',
+        );
+      }
+
+      final data = logSnapshot.data()!;
+
+
+      // VERIFY VISIT HAS NOT ALREADY BEEN PROCESSED
+      if (data['automatic'] != false ||
+          data['visit_logged'] != false ||
+          data['status'] != 'pending') {
+
+        throw Exception(
+          'This visit has already been processed.',
+        );
+      }
+
+
+      // DELETE FAULTY IDENTIFICATION LOG
+      transaction.delete(logRef);
+    });
+  }
+
 }

@@ -14,7 +14,7 @@ class IdAlert {
   final String? weightMatch;
   final String imagePath;
 
-  final double weight;
+  final double? weight;
   final DateTime timestamp;
 
   final bool automatic;
@@ -72,8 +72,8 @@ class IdAlert {
       weightMatch: data['weight_match'] as String?,
       imagePath: data['image_path'] as String? ?? '',
 
-      weight: (data['weight'] as num).toDouble(),
-
+      weight: (data['weight'] as num?)?.toDouble(),
+      
       timestamp:
           (data['timestamp'] as Timestamp).toDate(),
 
