@@ -59,20 +59,6 @@ class _NewProfilePage02State extends State<NewProfilePage02> {
     });
   }
 
-
-  // CANCEL CAT REGISTRATION
-  // void _cancelRegistration() {
-  //   int pagesToClose = 2;
-
-  //   Navigator.of(context).popUntil((route) {
-  //     if (pagesToClose == 0) return true;
-  //     pagesToClose--;
-  //     return false;
-  //   });
-  // }
-
-
-
   ////////////////////////////////////////////NEXT PAGE//////////////////////////////////////////
   void _nextPage() {
 

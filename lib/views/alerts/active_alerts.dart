@@ -278,31 +278,11 @@ class _AlertsPageState extends State<AlertsPage> {
       // REQUEST RECALIBRATION THROUGH AMMONIA SERVICE
       await AmmoniaService.requestAmmoniaCalibration();
 
-      if (!mounted) return true;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Ammonia recalibration requested. '
-            'The cycle will take approximately 15 minutes.',
-          ),
-        ),
-      );
-
       return true;
 
     } catch (e) {
 
       debugPrint('AMMONIA CALIBRATION ERROR: $e');
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Calibration error: $e'),
-            duration: const Duration(seconds: 8),
-          ),
-        );
-      }
 
       return false;
 
@@ -315,9 +295,6 @@ class _AlertsPageState extends State<AlertsPage> {
       }
     }
   }
-
-
-
 
 
   //////////////////////////////////////////CONFIRM LITTER BOX CLEANING//////////////////////////////////////////
@@ -379,45 +356,23 @@ class _AlertsPageState extends State<AlertsPage> {
 
     if (!mounted || confirmed != true) return;
 
-    // SEND RECALIBRATION COMMAND
-    final calibrationRequested =
-        await _requestAmmoniaCalibration();
+        // SEND RECALIBRATION COMMAND
+        final calibrationRequested =
+            await _requestAmmoniaCalibration();
 
-    if (!calibrationRequested) return;
+        if (!calibrationRequested) return;
 
-    // SAVE SELECTED ALERT TO USER HISTORY
-    try {
+        // SAVE SELECTED ALERT TO USER HISTORY
+        try {
 
-      await AmmoniaService.moveAlertToCleanHistory(alert.id);
+          await AmmoniaService.moveAlertToCleanHistory(alert.id);
 
-      if (!mounted) return;
+        } catch (e) {
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Alert moved to Clean Alert History.',
-          ),
-        ),
-      );
+          debugPrint('AMMONIA HISTORY ERROR: $e');
+        }
 
-    } catch (e) {
-
-      debugPrint('AMMONIA HISTORY ERROR: $e');
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Recalibration requested, but the alert '
-            'could not be saved to history: $e',
-          ),
-          duration: const Duration(seconds: 8),
-        ),
-      );
-    }
-  }
-
+      }
 
 
   ////////////////////////////////////////////BUILD PAGE//////////////////////////////////////////
@@ -1356,15 +1311,6 @@ Widget _buildIdImage(
 
     // VERIFY CAT PROFILES ARE AVAILABLE
     if (catProfiles.isEmpty) {
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Create a cat profile before confirming this visit.',
-          ),
-        ),
-      );
-
       return;
     }
 
@@ -1688,14 +1634,6 @@ Widget _buildIdImage(
       return;
     }
 
-
-    // GET CONFIRMED CAT NAME
-    final confirmedCatName = catProfiles
-        .where((cat) => cat.id == confirmedCatId)
-        .map((cat) => cat.name)
-        .firstOrNull ?? confirmedCatId;
-
-
     // PREVENT MULTIPLE CONFIRMATION REQUESTS
     setState(() {
       _confirmingIds.add(alert.id);
@@ -1714,14 +1652,6 @@ Widget _buildIdImage(
 
       if (mounted) {
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Visit successfully added to '
-              '$confirmedCatName\'s profile.',
-            ),
-          ),
-        );
       }
 
 
@@ -1749,15 +1679,6 @@ Widget _buildIdImage(
       debugPrint('IDENTIFICATION CONFIRMATION ERROR: $e');
 
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Unable to confirm identification: $e',
-          ),
-        ),
-      );
-
 
     } finally {
 
@@ -1856,27 +1777,11 @@ Widget _buildIdImage(
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Faulty reading successfully deleted.',
-          ),
-        ),
-      );
-
     } catch (e) {
 
       debugPrint('IDENTIFICATION DELETION ERROR: $e');
 
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Unable to delete reading: $e',
-          ),
-        ),
-      );
 
     } finally {
 
@@ -2105,21 +2010,10 @@ Widget _buildFrequencyAlertCard(FrequencyAlert alert) {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Weight alert moved to history.'),
-        ),
-      );
-
     } catch (e) {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Unable to acknowledge alert: $e'),
-        ),
-      );
     }
   }
 
@@ -2189,21 +2083,10 @@ Widget _buildFrequencyAlertCard(FrequencyAlert alert) {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Frequency alert moved to history.'),
-        ),
-      );
-
     } catch (e) {
 
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Unable to acknowledge alert: $e'),
-        ),
-      );
+      
     }
   }
 
@@ -2321,7 +2204,4 @@ Widget _buildFrequencyAlertCard(FrequencyAlert alert) {
       ),
     );
   }
-
-
-
 }

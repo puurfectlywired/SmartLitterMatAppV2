@@ -193,20 +193,6 @@ class _AccountOverviewPageState extends State<AccountOverviewPage> {
 
     if (confirm != true) return;
 
-    // Account deletion requires deleting associated
-    // Firestore data and may require recent login.
-    // Implement the complete deletion workflow
-    // before enabling this action.
-
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Account deletion is not configured yet',
-        ),
-      ),
-    );
   }
 
   ////////////////////////////////////EDIT ACCOUNT INFORMATION////////////////////////////////////

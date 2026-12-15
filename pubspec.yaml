@@ -84,9 +84,12 @@ flutter:
     - assets/images/PUUR_v3.png
     - assets/images/PUUR_v4.png
     - assets/images/temp_background.jpeg
+    - assets/images/icon_test.png
+    - assets/images/icon_test_2.png
     - assets/videos/olive.mp4
     - assets/videos/olive_2.mov
     - assets/videos/olive_3.mov
+    - assets/videos/zeusu_3.mov
   #   - images/a_dot_ham.jpeg
 
   # An image asset can refer to one or more resolution-specific "variants", see

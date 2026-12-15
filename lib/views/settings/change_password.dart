@@ -160,12 +160,6 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Password changed successfully.'),
-        ),
-      );
-
       // RETURN TO LOGIN INFORMATION PAGE
       Navigator.pop(context);
 
@@ -205,11 +199,6 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not change password.'),
-        ),
-      );
 
     } finally {
 

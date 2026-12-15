@@ -1714,40 +1714,6 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
               final measurements =
                   snapshot.data ?? [];
 
-              // NO WEIGHT MEASUREMENTS
-              // if (measurements.isEmpty) {
-
-              //   return SizedBox(
-              //     height: 160,
-
-              //     child: Center(
-              //       child: Column(
-              //         mainAxisAlignment:
-              //             MainAxisAlignment.center,
-
-              //         children: [
-
-              //           Icon(
-              //             Icons.monitor_weight_outlined,
-              //             size: 35,
-              //             color: colors.primary,
-              //           ),
-
-              //           const SizedBox(height: 10),
-
-              //           Text(
-              //             'No weight data available',
-              //             style: TextStyle(
-              //               fontSize: 14,
-              //               color: colors.onSurfaceVariant,
-              //             ),
-              //           ),
-              //         ],
-              //       ),
-              //     ),
-              //   );
-              // }
-
               // DISPLAY WEIGHT GRAPH
               return _buildWeightGraph(
                 measurements,
@@ -2489,4 +2455,3 @@ class AlertCard extends StatelessWidget {
     );
   }
 }
-

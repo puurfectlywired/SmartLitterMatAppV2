@@ -175,11 +175,6 @@ class _ReportPageState extends State<ReportPage> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unable to generate PDF report.'),
-        ),
-      );
     }
   }
 
@@ -219,13 +214,6 @@ Future<void> _saveReport(CatReportData data) async {
       isSaving = false;
     });
 
-    // DISPLAY SUCCESS MESSAGE
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Report saved to Report History.'),
-      ),
-    );
-
     // RETURN TO CAT'S FULL PROFILE
     Navigator.pushReplacement(
       context,
@@ -248,11 +236,6 @@ Future<void> _saveReport(CatReportData data) async {
       isSaving = false;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Could not save report.'),
-      ),
-    );
   }
 }
 

@@ -60,28 +60,11 @@ class _SystemSetupPageState extends State<SystemSetupPage> {
 
       if (!mounted) return;
 
-      // CONFIRM REQUEST WAS SENT
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Ammonia calibration requested. '
-            'The cycle will take approximately 5 minutes.',
-          ),
-        ),
-      );
-
     } catch (e) {
 
       debugPrint('AMMONIA CALIBRATION ERROR: $e');
 
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Calibration error: $e'),
-          duration: const Duration(seconds: 8),
-        ),
-      );
 
     } finally {
 
@@ -119,9 +102,9 @@ class _SystemSetupPageState extends State<SystemSetupPage> {
 
         content: const Text(
           'Ensure that your litter box is clean and '
-          'your Smart Mat is powered on before continuing.\n\n'
+          'your Smart Litter Mat is powered on before continuing.\n\n'
           'Confirming will request an ammonia baseline '
-          'calibration, which takes approximately 15 minutes.',
+          'calibration, which takes four hours.',
           textAlign: TextAlign.center,
         ),
 

@@ -79,14 +79,6 @@ class FirebaseIdFormatter {
   }
 
 
-
-
-
-
-
-
-
-
   //////////////////////////////////////////WEIGHT MEASUREMENT ID//////////////////////////////////////////
   // EXAMPLE: nov-17-2026_8:18pm
   static String weightMeasurement(DateTime timestamp) {

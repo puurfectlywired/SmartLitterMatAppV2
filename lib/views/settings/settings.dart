@@ -474,39 +474,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
               const SizedBox(height: 40),
 
-              // ////////////////////////////////////////////WI-FI//////////////////////////////////////////
-              // _sectionHeading('Wi-Fi'),
-
-              // const SizedBox(height: 20),
-
-              // _settingsContainer(
-              //   child: ListTile(
-              //     contentPadding: EdgeInsets.zero,
-
-              //     leading: Icon(
-              //       Icons.wifi,
-              //       color: Theme.of(context).colorScheme.primary,
-              //     ),
-
-              //     title: const Text(
-              //       'Wi-Fi Setup',
-              //       style: TextStyle(fontSize: 16),
-              //     ),
-
-              //     trailing: const Icon(
-              //       Icons.chevron_right,
-              //     ),
-
-              //     onTap: () {
-              //       navigateTo(
-              //         const WifiSettingsPage(),
-              //       );
-              //     },
-              //   ),
-              // ),
-
-              // const SizedBox(height: 40),
-
               ////////////////////////////////////////////ACCOUNT//////////////////////////////////////////
               _sectionHeading('Account'),
 
@@ -762,6 +729,4 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     );
   }
-
-
 }

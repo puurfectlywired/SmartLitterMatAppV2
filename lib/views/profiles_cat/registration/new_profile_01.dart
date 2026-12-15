@@ -86,7 +86,6 @@ class _NewProfilePage01State extends State<NewProfilePage01> {
     });
   }
 
-
   // CANCEL CAT REGISTRATION
   void _cancelRegistration() {
     Navigator.of(context).pop();
@@ -131,8 +130,6 @@ class _NewProfilePage01State extends State<NewProfilePage01> {
     registration.sex = selectedGender!;
     registration.birthday = selectedBirthday;
 
-    // NAVIGATE TO PAGE 2
-   
     // NAVIGATE TO PAGE 2
     Navigator.push(
       context,

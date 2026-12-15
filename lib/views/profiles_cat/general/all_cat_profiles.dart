@@ -1,6 +1,5 @@
 
 import 'package:flutter/material.dart';
-import 'dart:io';
 import '../../../other/cat_age_formatter.dart';
 
 //pages
@@ -83,46 +82,6 @@ Future<void> _addCatProfile() async {
   // REFRESH CAT PROFILES AFTER RETURNING
   await _loadCatProfiles();
 }
-
-
-  //////////////////////////////////////ADD CAT PROFILE//////////////////////////////////////////
-  // Future<void> _addCatProfile() async {
-
-  //   final newCat = await Navigator.push<CatProfile>(
-  //     context,
-  //     PageRouteBuilder(
-  //       pageBuilder: (context, animation, secondaryAnimation) =>
-  //           const NewProfilePage01(),
-  //       transitionDuration: Duration.zero,
-  //       reverseTransitionDuration: Duration.zero,
-  //     ),
-  //   );
-
-  //   if (!mounted) return;
-
-  //   // Keep existing behavior when registration returns a cat.
-  //   if (newCat != null) {
-  //     try {
-  //       await ProfileService.addProfile(newCat);
-
-  //     } catch (e) {
-  //       debugPrint('ERROR ADDING CAT: $e');
-
-  //       if (!mounted) return;
-
-  //       ScaffoldMessenger.of(context).showSnackBar(
-  //         const SnackBar(
-  //           content: Text('Could not save cat profile.'),
-  //         ),
-  //       );
-
-  //       return;
-  //     }
-  //   }
-
-  //   // Refresh profiles after returning from registration.
-  //   await _loadCatProfiles();
-  // }
 
   //////////////////////////////////////ADD CAT BUTTON//////////////////////////////////////////
   Widget _buildAddCatButton() {

@@ -76,18 +76,6 @@ class _LatestVisitState extends State<LatestVisit> {
 
       builder: (context, snapshot) {
 
-        // LOADING OR ERROR
-        // if (snapshot.connectionState ==
-        //         ConnectionState.waiting ||
-        //     snapshot.hasError) {
-
-        //   return Text(
-        //     'Last visit —',
-        //     textAlign: TextAlign.center,
-        //     style: widget.style,
-        //   );
-        // }
-
         // LOADING
         if (snapshot.connectionState ==
             ConnectionState.waiting) {

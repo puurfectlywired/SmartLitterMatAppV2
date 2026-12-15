@@ -9,10 +9,6 @@ import '../models/ammonia_model.dart';
 import '../other/firebase_id_formatter.dart';
 
 
-
-
-
-
 //////////////////////////////////////////AMMONIA SERVICE//////////////////////////////////////////
 class AmmoniaService {
 
@@ -78,10 +74,6 @@ class AmmoniaService {
               .toList();
         });
   }
-
-
-
-
 
 
   //////////////////////////////////////////REQUEST AMMONIA CALIBRATION//////////////////////////////////////////
@@ -174,7 +166,6 @@ class AmmoniaService {
       transaction.delete(alertRef);
     });
   }
-
 
 
   //////////////////////////////////////////WATCH USER CLEAN ALERT HISTORY//////////////////////////////////////////

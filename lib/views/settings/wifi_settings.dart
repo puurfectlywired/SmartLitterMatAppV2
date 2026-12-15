@@ -308,17 +308,7 @@ class _WifiSettingsPageState extends State<WifiSettingsPage> {
                   ),
 
                   const SizedBox(height: 10),
-
-                  // Text(
-                  //   'Opens in your phone\'s browser',
-
-                  //   textAlign: TextAlign.center,
-
-                  //   style: TextStyle(
-                  //     fontSize: 12,
-                  //     color: colors.onSurfaceVariant,
-                  //   ),
-                  // ),
+                  
                 ],
               ),
 

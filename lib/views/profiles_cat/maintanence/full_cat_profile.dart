@@ -368,23 +368,6 @@ class _FullProfilePageState extends State<FullProfilePage> {
                 width: double.infinity,
                 height: 250,
                 color: Colors.grey[200],
-
-                // child: cat.imagePath == null
-                //     ? const Center(
-                //         child: Icon(
-                //           Icons.add_a_photo,
-                //           size: 60,
-                //           color: Colors.grey,
-                //         ),
-                //       )
-                //     : Image.file(
-                //         File(cat.imagePath!),
-                //         width: double.infinity,
-                //         height: 250,
-                //         fit: BoxFit.cover,
-                //       ),
-                
-                //temp replace of ^
                 child: cat.imagePath == null
                 ? const Center(
                     child: Icon(

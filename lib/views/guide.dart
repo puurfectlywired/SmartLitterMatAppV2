@@ -28,6 +28,55 @@ class GuidePage extends StatefulWidget {
 //////////////////////////////////////////GUIDE PAGE STATE//////////////////////////////////////////
 class _GuidePageState extends State<GuidePage> {
 
+  //////////////////////////////////////////TABLE OF CONTENTS//////////////////////////////////////////
+  final GlobalKey _gettingStartedKey = GlobalKey();
+  final GlobalKey _systemStatusKey = GlobalKey();
+  final GlobalKey _usingPuurKey = GlobalKey();
+  final GlobalKey _maintenanceKey = GlobalKey();
+  final GlobalKey _troubleshootingKey = GlobalKey();
+  final GlobalKey _importantInformationKey = GlobalKey();
+
+  void _scrollToSection(GlobalKey key) {
+    final sectionContext = key.currentContext;
+    if (sectionContext == null) return;
+
+    Scrollable.ensureVisible(
+      sectionContext,
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeInOut,
+      alignment: 0.0,
+    );
+  }
+
+  Widget _contentsLink(String title, GlobalKey key) {
+    final colors = Theme.of(context).colorScheme;
+
+    return InkWell(
+      onTap: () => _scrollToSection(key),
+      borderRadius: BorderRadius.circular(5),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: colors.primary,
+                ),
+              ),
+            ),
+            Icon(Icons.keyboard_arrow_down_rounded,
+              size: 20, color: colors.primary),
+          ],
+        ),
+      ),
+    );
+  }
+
+
   //////////////////////////////////////////CONTACT SUPPORT//////////////////////////////////////////
   Future<void> _contactSupport() async {
 
@@ -48,11 +97,6 @@ class _GuidePageState extends State<GuidePage> {
 
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Unable to open email application.'),
-      ),
-    );
   }
 
   //////////////////////////////////////////NAVIGATE TO PAGE//////////////////////////////////////////
@@ -173,11 +217,12 @@ class _GuidePageState extends State<GuidePage> {
 
 
   //////////////////////////////////////////SECTION TITLE//////////////////////////////////////////
-  Widget _sectionTitle(String title) {
+  Widget _sectionTitle(String title, {Key? key}) {
 
     final colors = Theme.of(context).colorScheme;
 
     return Padding(
+      key: key,
       padding: const EdgeInsets.only(
         top: 15,
         bottom: 15,
@@ -213,7 +258,7 @@ class _GuidePageState extends State<GuidePage> {
       ),
 
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
 
         children: [
 
@@ -341,9 +386,22 @@ class _GuidePageState extends State<GuidePage> {
             ),
 
 
+            _guideCard(
+              title: 'Table of Contents',
+              children: [
+                _contentsLink('Getting Started', _gettingStartedKey),
+                _contentsLink('System Status', _systemStatusKey),
+                _contentsLink('Using PUUR', _usingPuurKey),
+                _contentsLink('Cleaning & Maintenance', _maintenanceKey),
+                _contentsLink('Troubleshooting', _troubleshootingKey),
+                _contentsLink('Important Information', _importantInformationKey),
+              ],
+            ),
+
+
             //////////////////////////////////////////SYSTEM SETUP//////////////////////////////////////////
 
-            _sectionTitle('Getting Started'),
+            _sectionTitle('Getting Started', key: _gettingStartedKey),
 
             // BEFORE SETUP
             _guideCard(
@@ -379,16 +437,15 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'Place the Smart Litter Mat directly in '
-                  'front of your existing litter box.',
+                  'Place the mat in front of your existing litter box on a hard, dry, level floor.',
                 ),
 
                 _guideText(
-                  '• Use a hard, dry and level floor.\n'
-                  '• Ensure all four feet are evenly supported.\n'
-                  '• Keep the camera and ventilation openings clear.\n'
-                  '• Ensure the litter box does not rest on the mat.\n'
-                  '• Avoid placing the mat on rugs or carpets.',
+                  '• Ensure all four load cell feet are evenly supported and the mat does not rock.\n'
+                  '• Ensure the cover is seated.\n'
+                  '• Keep camera, sensor and ventilation openings clear.\n'
+                  '• Keep the litter box off the mat.\n'
+                  '• Avoid carpets and rugs.',
                 ),
               ],
             ),
@@ -426,17 +483,18 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'The Smart Litter Mat requires an internet '
-                  'connection to transfer activity records '
-                  'to PUUR.',
+                  'Open Settings, select Set up your Smart Mat, then tap Set Up Wi-Fi.',
                 ),
 
                 _guideText(
-                  '1. Open your phone’s Wi-Fi settings.\n'
-                  '2. Connect to PUUR-Mat-Setup.\n'
-                  '3. Return to PUUR and open Wi-Fi Setup.\n'
-                  '4. Enter your home Wi-Fi details.\n'
-                  '5. Reconnect your phone to your home Wi-Fi.',
+                  '1. Join PUUR-Mat-Setup in your phone’s Wi-Fi settings.\n'
+                  '2. Tap Open Wi-Fi Setup in PUUR and enter your home Wi-Fi details.\n'
+                  '3. Reconnect your phone to home Wi-Fi after the mat connects.\n'
+                  '4. Check PUUR for a new record after your cat’s next visit.',
+                ),
+
+                _guideText(
+                  'If the setup page does not open, join PUUR-Mat-Setup and visit http://10.42.0.1:8080/ in your browser.',
                 ),
 
                 _guideLink(
@@ -445,10 +503,7 @@ class _GuidePageState extends State<GuidePage> {
                 ),
 
                 _guideNote(
-                  'It is normal for the setup hotspot to '
-                  'display a no internet connection message. '
-                  'The hotspot will disconnect automatically '
-                  'once the mat connects to your home network.',
+                  'The temporary hotspot appears when the mat cannot connect to a saved network and disconnects automatically once connected. Keep the mat within range of reliable home Wi-Fi.',
                 ),
               ],
             ),
@@ -459,16 +514,15 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'After the initial four-hour warm-up period, '
-                  'the ammonia sensor must be calibrated.',
+                  'After at least four hours of continuous power, calibrate the sensor to establish a baseline.',
                 ),
 
                 _guideText(
-                  '1. Ensure the litter box is clean.\n'
-                  '2. Ensure the surrounding area is ventilated.\n'
-                  '3. Open System Setup.\n'
-                  '4. Locate Initial Calibration.\n'
-                  '5. Select Calibrate Ammonia Sensor and confirm.',
+                  '1. Start with a clean litter box in a well-ventilated area.\n'
+                  '2. Open Settings and select Set up your Smart Mat.\n'
+                  '3. Select Initial Calibration under Ammonia Sensor.\n'
+                  '4. Tap Calibrate Ammonia Sensor, then Calibrate.\n'
+                  '5. Keep the mat plugged in until calibration finishes, then check the app records.',
                 ),
 
                 _guideLink(
@@ -477,10 +531,7 @@ class _GuidePageState extends State<GuidePage> {
                 ),
 
                 _guideNote(
-                  'Calibration takes approximately 15 minutes. '
-                  'Keep the mat connected to power and do not '
-                  'rely on ammonia readings until calibration '
-                  'is complete.',
+                  'PUUR estimates approximately 15 minutes for calibration. Do not rely on ammonia readings until calibration is complete.',
                 ),
               ],
             ),
@@ -491,17 +542,13 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'Create a separate profile for each cat '
-                  'in your household to keep their weight '
-                  'and activity records organized.',
+                  'Create a separate profile for each cat.',
                 ),
 
                 _guideText(
-                  '1. Open Cats.\n'
-                  '2. Select Create a Cat Profile.\n'
-                  '3. Enter your cat’s information.\n'
-                  '4. Add a profile photo if desired.\n'
-                  '5. Review the information and create the profile.',
+                  '1. Select Cats, then Create a Cat Profile.\n'
+                  '2. Enter the cat’s name, sex, birthday and current weight. Add the breed if known and upload a photo when prompted.\n'
+                  '3. Review the details and select Create Profile. Repeat for each cat.',
                 ),
 
                 _guideLink(
@@ -517,18 +564,15 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'Assign an individual Bluetooth tracking '
-                  'tag to each cat to assist the system '
-                  'with identification.',
+                  'The mat combines BLE tags, camera identification and weight verification. Assign a separate tag to each cat.',
                 ),
 
                 _guideText(
-                  '1. Open your cat’s profile.\n'
-                  '2. Tap the Unpaired button.\n'
-                  '3. Ensure the tag is powered on and nearby.\n'
-                  '4. Select Scan for Tags.\n'
-                  '5. Select the appropriate tag.\n'
-                  '6. Select Pair Selected Tag.',
+                  '1. Open Cats, select a profile and tap Unpaired to open Pair BLE Tag.\n'
+                  '2. Keep the tag powered on and within Bluetooth range of the mat.\n'
+                  '3. Tap Scan for Tags.\n'
+                  '4. Select the correct tag and tap Pair Selected Tag. Verify its status in the profile.\n'
+                  '5. Secure the tag to a properly fitted breakaway collar.',
                 ),
 
                 _guideLink(
@@ -537,9 +581,7 @@ class _GuidePageState extends State<GuidePage> {
                 ),
 
                 _guideNote(
-                  'Always attach tracking tags to properly '
-                  'fitted breakaway collars. Ensure the tag '
-                  'does not restrict your cat’s movement.',
+                  'Check tag batteries and recorded cat assignments regularly. Keep the camera clear and ensure collars do not restrict movement or cause discomfort.',
                 ),
               ],
             ),
@@ -547,7 +589,7 @@ class _GuidePageState extends State<GuidePage> {
 
             //////////////////////////////////////////LED INDICATORS//////////////////////////////////////////
 
-            _sectionTitle('System Status'),
+            _sectionTitle('System Status', key: _systemStatusKey),
 
             _guideCard(
               title: 'LED Status Indicators',
@@ -598,7 +640,7 @@ class _GuidePageState extends State<GuidePage> {
 
             //////////////////////////////////////////USING PUUR//////////////////////////////////////////
 
-            _sectionTitle('Using PUUR'),
+            _sectionTitle('Using PUUR', key: _usingPuurKey),
 
             // MANAGING PROFILES
             _guideCard(
@@ -606,22 +648,33 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'Open a cat’s profile to view their '
-                  'information, latest weight, litter box '
-                  'activity and Bluetooth tag status.',
+                  'Open Cats and select a profile. Tap Edit Profile, update the information and save your changes.',
                 ),
 
                 _guideText(
-                  'Select Edit Profile to update their '
-                  'information or profile photo. To replace '
-                  'a tracking tag, open the pairing page '
-                  'and unpair the existing tag before '
-                  'pairing a new one.',
+                  'To remove a profile, select Delete Profile and tap Delete to confirm or Cancel to return.',
                 ),
 
                 _guideLink(
                   title: 'View Cat Profiles',
                   page: const ProfilesPage(),
+                ),
+
+                _guideNote(
+                  'Deleting a profile removes its information, photo and associated historical records. Verify the selected cat before confirming.',
+                ),
+              ],
+            ),
+
+            _guideCard(
+              title: 'Unpairing or Replacing a BLE Tag',
+              children: [
+
+                _guideText(
+                  '1. Open Cats and select the cat profile.\n'
+                  '2. Tap Paired or Connected to open Pair BLE Tag.\n'
+                  '3. Select Unpair Tag.\n'
+                  '4. Follow the pairing procedure to assign a replacement.',
                 ),
               ],
             ),
@@ -632,22 +685,18 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'When the system is uncertain about a '
-                  'cat’s identity, PUUR may request '
-                  'manual confirmation.',
+                  'PUUR may request manual confirmation when identification is uncertain.',
                 ),
 
                 _guideText(
                   '1. Open Alerts and select Confirm Cat.\n'
-                  '2. Review the suggested cat and image.\n'
-                  '3. Verify the cat’s identity.\n'
-                  '4. Confirm the correct cat.',
+                  '2. Review the suggested cat, image and available identification information.\n'
+                  '3. Select the correct cat profile if the information is accurate.\n'
+                  '4. Tap Confirm. If the reading does not match any cat or the weight is inaccurate, select Delete Reading instead.',
                 ),
 
                 _guideText(
-                  'Once confirmed, the recorded weight '
-                  'and litter box visit will be added to '
-                  'the appropriate cat’s profile.',
+                  'Confirmation adds the recorded weight and visit to the selected profile.',
                 ),
 
                 _guideLink(
@@ -663,15 +712,15 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'Your cat’s profile displays recorded '
-                  'weight measurements and litter box '
-                  'activity over time.',
+                  'The mat detects contact and estimates weight. When an event meets the visit criteria, the Raspberry Pi sends the processed record through Firebase to PUUR.',
                 ),
 
                 _guideText(
-                  'Use the Weight Trend and Litter Box '
-                  'Visits graphs to observe changes in '
-                  'your cat’s daily routines.',
+                  'Open a cat profile from Home or Cats to review recent activity, Weight Trend and Litter Box Visits. Compare records over time.',
+                ),
+
+                _guideText(
+                  'Select a graph’s date range to review activity. For Today, swipe horizontally or pinch to zoom in and out to examine closely spaced readings.',
                 ),
 
                 _guideLink(
@@ -680,10 +729,7 @@ class _GuidePageState extends State<GuidePage> {
                 ),
 
                 _guideNote(
-                  'Individual weight measurements may vary '
-                  'depending on your cat’s movement and '
-                  'position. Review multiple measurements '
-                  'and longer-term trends.',
+                  'For consistent weight readings, allow your cat to stand fully on the mat. Keep the mat level and clear of furniture and the litter box. Movement and position may affect readings; review trends over time.',
                 ),
               ],
             ),
@@ -694,17 +740,17 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'PUUR generates alerts when changes '
-                  'in recorded weight or litter box visit '
-                  'frequency are detected.',
+                  'PUUR displays weight and visit frequency alerts when changes in recorded activity are detected. Check Alerts regularly.',
                 ),
 
                 _guideText(
-                  '1. Open Alerts.\n'
-                  '2. Locate the relevant cat.\n'
-                  '3. Review the alert information.\n'
-                  '4. Select Acknowledge to move the alert '
-                  'to your alert history.',
+                  '1. Open Alerts and locate the relevant cat.\n'
+                  '2. Select the weight or frequency alert and review its information.\n'
+                  '3. Select Acknowledge in the confirmation dialog.',
+                ),
+
+                _guideText(
+                  'To review acknowledged alerts, open the top-right menu and select Health Alerts under History.',
                 ),
 
                 _guideLink(
@@ -713,10 +759,7 @@ class _GuidePageState extends State<GuidePage> {
                 ),
 
                 _guideNote(
-                  'Acknowledging an alert does not resolve '
-                  'an underlying health condition. Contact '
-                  'a veterinarian if you notice concerning '
-                  'changes in your cat’s health or behaviour.',
+                  'Acknowledging an alert does not resolve a medical condition. Contact a veterinarian if you notice concerning changes in health or behaviour.',
                 ),
               ],
             ),
@@ -727,17 +770,14 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'Health reports summarize your cat’s '
-                  'recorded weight, litter box activity '
-                  'and health alerts over a selected period.',
+                  'Health reports summarize recorded weight, litter box activity and health alerts over a selected period.',
                 ),
 
                 _guideText(
-                  '1. Open your cat’s profile.\n'
-                  '2. Select Generate Report.\n'
-                  '3. Choose a date range.\n'
-                  '4. Review the generated report.\n'
-                  '5. Save the report or export it as a PDF.',
+                  '1. Open a cat profile and tap Generate Report.\n'
+                  '2. Choose a date range.\n'
+                  '3. Tap Save Report to keep it in PUUR or tap the PDF icon to export it.\n'
+                  '4. Open the top-right menu and select Previous Reports under History. Select your cat and open a saved report.',
                 ),
 
                 _guideLink(
@@ -758,17 +798,15 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'Use the Settings page to customize '
-                  'your application experience and '
-                  'manage your Smart Litter Mat.',
+                  'Open Settings to personalize PUUR or manage the mat.',
                 ),
 
                 _guideText(
-                  '• Change the application appearance.\n'
-                  '• Select your preferred weight units.\n'
-                  '• Manage Wi-Fi and sensor calibration.\n'
-                  '• Access account management options.\n'
-                  '• Safely shut down your Smart Litter Mat.',
+                  '• App Theme: Light, Dark or System.\n'
+                  '• Weight Units: Pounds, Kilograms or Grams.\n'
+                  '• System Setup: Wi-Fi and ammonia calibration.\n'
+                  '• Account Overview: Account information and password.\n'
+                  '• Power: Shut Down Litter Mat.',
                 ),
 
                 _guideLink(
@@ -779,9 +817,29 @@ class _GuidePageState extends State<GuidePage> {
             ),
 
 
+            _guideCard(
+              title: 'Managing Your PUUR Account',
+              children: [
+
+                _guideText(
+                  'Open Settings and select Account Overview.',
+                ),
+
+                _guideText(
+                  '• Edit Account Information: Update your details and select Save Changes.\n'
+                  '• Reset Password: Follow the Change Password screen.\n'
+                  '• Log Out: Sign out of PUUR.',
+                ),
+
+                _guideNote(
+                  'Contact the team for assistance with account access or deletion.',
+                ),
+              ],
+            ),
+
             //////////////////////////////////////////CLEANING AND MAINTENANCE//////////////////////////////////////////
 
-            _sectionTitle('Cleaning & Maintenance'),
+            _sectionTitle('Cleaning & Maintenance', key: _maintenanceKey),
 
             // CLEANING ALERTS
             _guideCard(
@@ -789,17 +847,13 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'The Smart Litter Mat monitors ammonia '
-                  'near the litter box and may generate '
-                  'a cleaning alert when elevated levels '
-                  'are detected.',
+                  'The mat monitors ammonia near the litter box and can display a Time to freshen up! alert when the configured threshold is reached.',
                 ),
 
                 _guideText(
-                  '1. Open Alerts.\n'
-                  '2. Locate the Time to freshen up! alert.\n'
-                  '3. Clean the litter box.\n'
-                  '4. Tap the alert and select Yes, Cleaned.',
+                  '1. Open Alerts and locate the alert. Clean the litter box without spraying the enclosure.\n'
+                  '2. Tap the alert and select Yes, Cleaned in the Litter Box Cleaned? dialog.\n'
+                  '3. Open the top-right menu and select Cleaning Alerts under History to review previous alerts.',
                 ),
 
                 _guideLink(
@@ -808,10 +862,7 @@ class _GuidePageState extends State<GuidePage> {
                 ),
 
                 _guideNote(
-                  'Confirming that the litter box has been '
-                  'cleaned requests a new ammonia calibration. '
-                  'Allow approximately 15 minutes for '
-                  'calibration to complete.',
+                  'Confirmation requests a new baseline calibration (approximately 15 minutes). Wait until it finishes before relying on readings. Airflow, cleaning products and sensor stabilization may affect readings. Continue regular litter box cleaning even without alerts.',
                 ),
               ],
             ),
@@ -822,30 +873,20 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'The removable honeycomb surface collects '
-                  'stray litter and can be removed for '
-                  'routine cleaning.',
+                  '1. Shut down through PUUR and unplug after shutdown completes.\n'
+                  '2. Lift the removable TPU honeycomb top away from the enclosure.\n'
+                  '3. Empty trapped litter into a suitable waste container.\n'
+                  '4. Wipe the top with a damp cloth.\n'
+                  '5. Dry completely and reseat the top.\n'
+                  '6. Reconnect power with the weighing surface empty.',
                 ),
 
                 _guideText(
-                  '1. Safely shut down and unplug the mat.\n'
-                  '2. Remove the flexible top.\n'
-                  '3. Empty any trapped litter.\n'
-                  '4. Wipe the removable top with a damp cloth.\n'
-                  '5. Allow the top to dry completely.\n'
-                  '6. Refit the top and reconnect power.',
-                ),
-
-                _guideText(
-                  'Clean the enclosure using a dry cloth '
-                  'or soft, dry brush.',
+                  'Use a dry brush and dry cloth to clean the rigid enclosure.',
                 ),
 
                 _guideNote(
-                  'Never clean the mat while it is powered. '
-                  'Do not immerse the enclosure, spray '
-                  'cleaning products directly onto it or '
-                  'allow liquid to enter any openings.',
+                  'Never clean while powered, immerse or spray the enclosure. Keep liquids away from openings. Avoid harsh chemicals, abrasives and excess moisture; do not force the cover.',
                 ),
               ],
             ),
@@ -856,23 +897,23 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'Daily: Remove accumulated litter and '
-                  'inspect the surrounding area.',
+                  'Daily: Remove litter and inspect the area.',
                 ),
 
                 _guideText(
-                  'Weekly: Clean the removable surface and '
-                  'inspect the camera and ventilation openings.',
+                  'Weekly: Clean the TPU surface and inspect camera and ventilation openings.',
                 ),
 
                 _guideText(
-                  'Monthly: Inspect the power cable, '
-                  'enclosure, load cell feet and tracking tags.',
+                  'Monthly: Inspect the cable, enclosure, load cell feet and BLE tags.',
                 ),
 
                 _guideText(
-                  'As needed: Replace tracking tag batteries '
-                  'and remove accumulated dust or debris.',
+                  'As needed: Replace tag batteries according to manufacturer instructions and remove dust or debris.',
+                ),
+
+                _guideNote(
+                  'Adjust cleaning frequency according to the number of cats and accumulated litter.',
                 ),
               ],
             ),
@@ -883,19 +924,10 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'Always shut down the Smart Litter Mat '
-                  'through PUUR before disconnecting power '
-                  'during normal operation.',
-                ),
-
-                _guideText(
-                  '1. Open Settings.\n'
-                  '2. Scroll to the Power section.\n'
-                  '3. Select Shut Down Litter Mat.\n'
-                  '4. Confirm the shutdown request.\n'
-                  '5. Allow approximately three minutes and '
-                  'verify that the Raspberry Pi has powered off '
-                  'before disconnecting power.',
+                  '1. Open Settings and scroll to Power.\n'
+                  '2. Select Shut Down Litter Mat, then tap Shut Down.\n'
+                  '3. Wait about three minutes after PUUR indicates shutdown is underway.\n'
+                  '4. Confirm the mat has powered off before unplugging the USB-C adapter.',
                 ),
 
                 _guideLink(
@@ -904,10 +936,7 @@ class _GuidePageState extends State<GuidePage> {
                 ),
 
                 _guideNote(
-                  'Unexpected power loss may interrupt data '
-                  'processing or damage stored system files. '
-                  'If an electrical hazard occurs, disconnect '
-                  'power immediately if safe to do so.',
+                  'Unexpected power loss may interrupt processing or damage stored files. If an electrical hazard occurs, disconnect power immediately if safe; do not wait for normal shutdown.',
                 ),
               ],
             ),
@@ -918,15 +947,7 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'Reconnect the power adapter with the '
-                  'surface of the mat empty. The system '
-                  'will start automatically and attempt '
-                  'to reconnect to its saved Wi-Fi network.',
-                ),
-
-                _guideText(
-                  'Once startup is complete, verify that '
-                  'new activity records appear in PUUR.',
+                  'Clear the surface and reconnect the USB-C adapter. Keep the surface empty during startup and Wi-Fi reconnection. Check PUUR for a new record after your cat’s next visit.',
                 ),
               ],
             ),
@@ -934,7 +955,7 @@ class _GuidePageState extends State<GuidePage> {
 
             //////////////////////////////////////////TROUBLESHOOTING//////////////////////////////////////////
 
-            _sectionTitle('Troubleshooting'),
+            _sectionTitle('Troubleshooting', key: _troubleshootingKey),
 
             _guideCard(
               title: 'Connection Issues',
@@ -1026,28 +1047,47 @@ class _GuidePageState extends State<GuidePage> {
             ),
 
 
+            _guideCard(
+              title: 'Other Troubleshooting Issues',
+              children: [
+
+                _guideText(
+                  'Mat does not start: Check the approved adapter, cable and outlet.\n'
+                  'No new visits: Check power, connectivity and mat placement.\n'
+                  'Outdated records or missing alerts: Check internet connectivity, reopen PUUR and review Alerts.\n'
+                  'BLE tag missing: Check its battery, move it closer and scan again.\n'
+                  'Mat rocks: Reposition on a hard, level floor and check all four feet.\n'
+                  'Persistent fault or incomplete shutdown: Check connectivity and contact the team. Avoid repeatedly disconnecting power.',
+                ),
+
+                _guideNote(
+                  'If liquid enters the enclosure, disconnect power if safe and do not reconnect until inspected by a qualified person. If unusually hot, stop use, disconnect safely and contact the team. Do not repair internal electronics yourself.',
+                ),
+              ],
+            ),
+
             //////////////////////////////////////////IMPORTANT INFORMATION//////////////////////////////////////////
 
-            _sectionTitle('Important Information'),
+            _sectionTitle('Important Information', key: _importantInformationKey),
 
             _guideCard(
               title: 'Safety Information',
               children: [
 
                 _guideText(
-                  '• Keep the mat indoors and dry.\n'
-                  '• Use only the recommended power adapter.\n'
-                  '• Keep ventilation openings unobstructed.\n'
-                  '• Do not stand or place heavy objects on the mat.\n'
-                  '• Do not modify internal electronics.\n'
-                  '• Keep loose batteries away from pets and children.',
+                  '• Use only the supplied or recommended 5.1 V, 3 A USB-C adapter.\n'
+                  '• Keep indoors and dry; inspect cables regularly.\n'
+                  '• Keep ventilation and sensor openings clear.\n'
+                  '• Do not stand, sit or place heavy objects on the mat. Avoid impacts.\n'
+                  '• Keep cables away from walking paths and pets.\n'
+                  '• Use breakaway collars and inspect tags regularly.\n'
+                  '• Keep batteries and small components away from pets and children.\n'
+                  '• Allow cats to become familiar with the mat without forcing them.\n'
+                  '• Do not open or modify internal electronics.',
                 ),
 
                 _guideNote(
-                  'Stop using the system immediately if '
-                  'you notice unusual heat, smoke, a burning '
-                  'smell or exposed electrical components. '
-                  'Disconnect power if safe to do so.',
+                  'Stop use if you notice sharp edges, exposed wiring, damage, unusual heat, smoke or a burning smell. Disconnect power if safe.',
                 ),
               ],
             ),
@@ -1057,23 +1097,15 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'The Smart Litter Mat provides supplementary '
-                  'information about your cat’s recorded '
-                  'weight and litter box activity.',
+                  'The mat provides supplementary weight, visit and ammonia information. Movement, environmental conditions, sensor limitations, identification errors and connectivity may affect accuracy.',
                 ),
 
                 _guideText(
-                  'The system does not diagnose medical '
-                  'conditions, replace veterinary examinations, '
-                  'guarantee identification of every cat or '
-                  'verify that surrounding air is safe.',
+                  'The system does not diagnose conditions, replace veterinary care, guarantee detection or identification of every visit, verify safe air or replace professional air-quality monitoring, regular cleaning or direct observation.',
                 ),
 
-                _guideText(
-                  'Continue your regular litter box cleaning '
-                  'routine and consult a veterinarian if '
-                  'you notice concerning changes in your '
-                  'cat’s health or behaviour.',
+                _guideNote(
+                  'Contact a veterinarian if concerning symptoms occur. Do not delay care while waiting for an alert or additional records.',
                 ),
               ],
             ),
@@ -1083,16 +1115,39 @@ class _GuidePageState extends State<GuidePage> {
               children: [
 
                 _guideText(
-                  'PUUR uses Firebase to store and retrieve '
-                  'activity records associated with your '
-                  'account and cat profiles.',
+                  'Camera identification and BLE tags associate activity with cat profiles. Sensor records are transferred through Google Firebase to PUUR. Identification images may be retrieved from Firebase Storage for confirmation.',
                 ),
 
                 _guideText(
-                  'Keep your account credentials secure '
-                  'and position the Smart Litter Mat so '
-                  'its camera can observe your cats without '
-                  'unnecessarily capturing private household areas.',
+                  'Use a strong password and keep login details secure. Position the camera to avoid capturing private household areas.',
+                ),
+              ],
+            ),
+
+            _guideCard(
+              title: 'Disposal',
+              children: [
+
+                _guideText(
+                  'Take the mat to an appropriate electronics recycling facility rather than household waste. Recycle used BLE batteries at a designated collection facility. Keep loose batteries away from pets and children.',
+                ),
+              ],
+            ),
+
+            _guideCard(
+              title: 'Technical Specifications',
+              children: [
+
+                _guideText(
+                  '• Controller: Raspberry Pi 4.\n'
+                  '• Weight sensing: Four 5 kg half-bridge load cells and HX711.\n'
+                  '• Ammonia: MQ-137 and ADS1115 16-bit ADC.\n'
+                  '• Identification: Raspberry Pi camera, BLE tags and weight verification.\n'
+                  '• RGB status LED, intake and exhaust fans, custom PCB.\n'
+                  '• Footprint: Approximately 12 × 12 in (305 × 305 mm).\n'
+                  '• Removable TPU top and 3D-printed enclosure.\n'
+                  '• Power: 5.1 V, 3 A USB-C.\n'
+                  '• Wi-Fi required for cloud data transfer.',
                 ),
               ],
             ),
@@ -1124,9 +1179,9 @@ class _GuidePageState extends State<GuidePage> {
 
                 _guideText(
                   'When requesting assistance, include '
-                  'a description of the issue, the current '
-                  'LED status, any error messages and '
-                  'the troubleshooting steps you have attempted.',
+                  'a description of the issue, approximate date and time, '
+                  'LED colour or pattern, error messages, screenshots or '
+                  'photos where applicable, and troubleshooting steps attempted.',
                 ),
               ],
             ),
@@ -1168,7 +1223,6 @@ class _GuidePageState extends State<GuidePage> {
       ),
 
       bottomNavigationBar: const MyBottomNavBar(
-        selectedIndex: 3,
       ),
     );
   }

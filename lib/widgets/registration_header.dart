@@ -67,7 +67,7 @@ class RegistrationHeader extends StatelessWidget {
             right: 25,
 
             child: Image.asset(
-              'assets/images/PUUR_v4.png',
+              'assets/images/icon_test_2.png',
               width: 80,
               height: 80,
               fit: BoxFit.contain,

@@ -164,12 +164,6 @@ Widget passwordRequirement(String text, bool isMet) {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
 
-
-
-
-
-
-
                   // Logo above title
                   Image.asset(
                     'assets/images/PUUR_v4.png',
@@ -406,7 +400,7 @@ Widget passwordRequirement(String text, bool isMet) {
                       ),
                     ),
                   ),
-                                    ],
+                  ],
                 ),
               ),
             ),

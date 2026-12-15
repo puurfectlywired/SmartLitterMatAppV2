@@ -770,18 +770,7 @@ Future<void> _checkPairingStatus() async {
                                     color: colors.onSurface,
                                   ),
                                 ),
-
                                 const SizedBox(height: 5),
-
-                                // Text(
-                                //   tag.rssi != null
-                                //       ? 'Signal: ${tag.rssi} dBm'
-                                //       : 'Signal unavailable',
-                                //   style: TextStyle(
-                                //     fontSize: 13,
-                                //     color: colors.onSurfaceVariant,
-                                //   ),
-                                // ),
                               ],
                             ),
                           ),
