@@ -39,10 +39,10 @@ class BlePairingService {
   /// Do not silently convert a lowercase Firestore *document ID*;
   /// that would target a different profile.
   static String _verifiedCatId(String catId, String catName) {
-    const names = {'okja': 'Okja', 'kujza': 'Kujza', 'zeusu': 'Zeusu'};
+    const names = {'okja': 'Okja', 'kujza': 'Kujza', 'zeusu': 'Zeusu', 'symposium test': 'Symposium Test'};
     final expected = names[catName.trim().toLowerCase()];
     if (expected == null) {
-      throw ArgumentError('The prototype recognizes Okja, Kujza and Zeusu only.');
+      throw ArgumentError('The prototype recognizes Okja, Kujza, Zeusu and Symposium Test only.');
     }
     if (catId != expected) {
       throw StateError(

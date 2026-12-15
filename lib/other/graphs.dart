@@ -18,7 +18,81 @@ import '../widgets/latest_weight.dart';
 import '../other/global_variables.dart';
 
 
+//////////////////////////////////////////TODAY GRAPH HELPERS//////////////////////////////////////////
 
+// MINIMUM AND MAXIMUM VISIBLE HOURS
+const double minTodaySpan = 0.25;
+const double maxTodaySpan = 24.0;
+
+
+// CALCULATE INITIAL VISIBLE RANGE
+double getTodaySpan(List<double> timestamps) {
+
+  if (timestamps.isEmpty) {
+    return 24.0;
+  }
+
+  return (timestamps.last - timestamps.first + 1.0)
+      .clamp(2.0, 24.0)
+      .toDouble();
+}
+
+
+// CALCULATE INITIAL START POSITION
+double getTodayStart(
+  List<double> timestamps,
+  double span,
+) {
+
+  if (timestamps.isEmpty) {
+    return 0.0;
+  }
+
+  final center =
+      (timestamps.first + timestamps.last) / 2;
+
+  return (center - span / 2)
+      .clamp(0.0, 24.0 - span)
+      .toDouble();
+}
+
+
+// ADAPTIVE X AXIS INTERVAL
+double getTodayInterval(double span) {
+
+  if (span >= 18) return 6.0;
+  if (span >= 12) return 3.0;
+  if (span >= 6) return 2.0;
+  if (span >= 3) return 1.0;
+  if (span >= 1.5) return 0.5;
+  if (span >= 0.75) return 0.25;
+  if (span >= 0.5) return 10.0 / 60.0;
+
+  return 5.0 / 60.0;
+}
+
+
+// FORMAT TIME LABEL
+String formatTodayTime(double value) {
+
+  final totalMinutes = (value * 60).round();
+
+  final hour = (totalMinutes ~/ 60) % 24;
+  final minute = totalMinutes % 60;
+
+  final displayHour =
+      hour % 12 == 0 ? 12 : hour % 12;
+
+  final period = hour < 12 ? 'AM' : 'PM';
+
+  if (minute == 0) {
+    return '$displayHour$period';
+  }
+
+  return '$displayHour:'
+      '${minute.toString().padLeft(2, '0')}'
+      '$period';
+}
 
 //////////////////////////////////////////WEEKLY VISITS GRAPH//////////////////////////////////////////
 class WeeklyVisitsChart extends StatefulWidget {
@@ -42,6 +116,13 @@ class _WeeklyVisitsChartState extends State<WeeklyVisitsChart> {
   String selectedRange = '7D';
 
   late Stream<List<DailyLitterVisits>> visitStream;
+  late Stream<List<LitterVisit>> todayVisitStream;
+
+  // TODAY GRAPH VIEWPORT
+  double? viewportStart;
+  double? viewportSpan;
+  double? gestureStartSpan;
+  double? gestureAnchorX;
 
   late DateTime startDate;
   late DateTime endDate;
@@ -73,9 +154,18 @@ class _WeeklyVisitsChartState extends State<WeeklyVisitsChart> {
   void _loadVisitHistory() {
 
     final now = DateTime.now();
+    // RESET TODAY GRAPH VIEWPORT
+    viewportStart = null;
+    viewportSpan = null;
+    gestureStartSpan = null;
+    gestureAnchorX = null;
 
     // DETERMINE SELECTED TIME RANGE
     switch (selectedRange) {
+
+      case 'Today':
+        numberOfDays = 1;
+        break;
 
       case '30D':
         numberOfDays = 30;
@@ -110,11 +200,26 @@ class _WeeklyVisitsChartState extends State<WeeklyVisitsChart> {
     );
 
     // WATCH FIREBASE VISIT DATA
-    visitStream = LitterVisitService.watchVisitHistory(
-      catId: widget.cat.id,
-      startDate: startDate,
-      endDate: endDate,
-    );
+    if (selectedRange == 'Today') {
+
+      // WATCH INDIVIDUAL VISITS
+      todayVisitStream =
+          LitterVisitService.watchIndividualVisits(
+        catId: widget.cat.id,
+        startDate: startDate,
+        endDate: startDate,
+      );
+
+    } else {
+
+      // WATCH DAILY VISITS
+      visitStream = LitterVisitService.watchVisitHistory(
+        catId: widget.cat.id,
+        startDate: startDate,
+        endDate: endDate,
+      );
+
+    }
   }
 
 
@@ -200,6 +305,7 @@ class _WeeklyVisitsChartState extends State<WeeklyVisitsChart> {
               GraphRangeDropdown(
                 value: selectedRange,
                 onChanged: _changeRange,
+                includeToday: true,
               ),
 
             ],
@@ -208,129 +314,516 @@ class _WeeklyVisitsChartState extends State<WeeklyVisitsChart> {
           const SizedBox(height: 30),
 
           // FIREBASE VISIT DATA
-          StreamBuilder<List<DailyLitterVisits>>(
-            key: ValueKey(
-              '${widget.cat.id}_$selectedRange',
-            ),
+          if (selectedRange == 'Today')
 
-            stream: visitStream,
+            // INDIVIDUAL VISIT DATA
+            StreamBuilder<List<LitterVisit>>(
+              key: ValueKey(
+                '${widget.cat.id}_$selectedRange',
+              ),
 
-            builder: (context, snapshot) {
+              stream: todayVisitStream,
 
-              // LOADING STATE
-              if (snapshot.connectionState ==
-                  ConnectionState.waiting) {
+              builder: (context, snapshot) {
 
-                return const SizedBox(
-                  height: 160,
-                  child: Center(
-                    child: CircularProgressIndicator(),
-                  ),
-                );
-              }
+                // LOADING STATE
+                if (snapshot.connectionState ==
+                    ConnectionState.waiting) {
 
-              // ERROR STATE
-              if (snapshot.hasError) {
+                  return const SizedBox(
+                    height: 160,
+                    child: Center(
+                      child: CircularProgressIndicator(),
+                    ),
+                  );
+                }
 
-                debugPrint(
-                  'Error loading litter visits: '
-                  '${snapshot.error}',
-                );
+                // ERROR STATE
+                if (snapshot.hasError) {
 
-                return SizedBox(
-                  height: 160,
-                  child: Center(
-                    child: Text(
-                      'Unable to load visit data.',
-                      style: TextStyle(
-                        color: colors.onSurfaceVariant,
+                  debugPrint(
+                    'Error loading hourly litter visits: '
+                    '${snapshot.error}',
+                  );
+
+                  return SizedBox(
+                    height: 160,
+                    child: Center(
+                      child: Text(
+                        'Unable to load visit data.',
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                     ),
-                  ),
+                  );
+                }
+
+                return _buildTodayVisitGraph(
+                  snapshot.data ?? [],
+                  colors,
                 );
-              }
+              },
+            )
 
-              final visitData = snapshot.data ?? [];
+          else
 
-              // EMPTY STATE
-              if (visitData.isEmpty) {
+            // DAILY VISIT DATA
+            StreamBuilder<List<DailyLitterVisits>>(
+              key: ValueKey(
+                '${widget.cat.id}_$selectedRange',
+              ),
 
-                return SizedBox(
-                  height: 160,
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment:
-                          MainAxisAlignment.center,
+              stream: visitStream,
 
-                      children: [
+              builder: (context, snapshot) {
 
-                        Icon(
-                          Icons.bar_chart,
-                          size: 35,
-                          color: colors.primary,
-                        ),
+                // LOADING STATE
+                if (snapshot.connectionState ==
+                    ConnectionState.waiting) {
 
-                        const SizedBox(height: 10),
-
-                        Text(
-                          'No visit data available',
-                          style: TextStyle(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-
-                      ],
+                  return const SizedBox(
+                    height: 160,
+                    child: Center(
+                      child: CircularProgressIndicator(),
                     ),
-                  ),
-                );
-              }
+                  );
+                }
 
-              return _buildVisitGraph(
-                visitData,
-                colors,
-              );
-            },
-          ),
+                // ERROR STATE
+                if (snapshot.hasError) {
+
+                  debugPrint(
+                    'Error loading litter visits: '
+                    '${snapshot.error}',
+                  );
+
+                  return SizedBox(
+                    height: 160,
+                    child: Center(
+                      child: Text(
+                        'Unable to load visit data.',
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
+                return _buildVisitGraph(
+                  snapshot.data ?? [],
+                  colors,
+                );
+              },
+            ),
 
         ],
       ),
     );
   }
 
+//////////////////////////////////////////BUILD TODAY VISIT GRAPH//////////////////////////////////////////
+Widget _buildTodayVisitGraph(
+  List<LitterVisit> visitData,
+  ColorScheme colors,
+) {
 
-  //////////////////////////////////////////BUILD VISIT GRAPH//////////////////////////////////////////
-  Widget _buildVisitGraph(
-    List<DailyLitterVisits> visitData,
-    ColorScheme colors,
-  ) {
+  // GROUP VISITS OCCURRING AT THE SAME MINUTE
+  final visitCounts = <int, int>{};
 
-    // GROUP DAILY DATA ACCORDING TO TIME RANGE
-    //
-    // 7D = DAILY TOTALS
-    // 30D / 90D = WEEKLY TOTALS
-    // 1Y = 30-DAY TOTALS
+  for (final visit in visitData) {
 
-    final int daysPerGroup = selectedRange == '7D'
-        ? 1
-        : selectedRange == '1Y'
-            ? 30
-            : 7;
+    if (!visit.visit) continue;
 
-    final int groupCount =
-        (numberOfDays / daysPerGroup).ceil();
+    final time = visit.timestamp.toLocal();
 
-    // INITIALIZE GRAPH GROUPS
-    final visits = List<int>.filled(
-      groupCount,
-      0,
+    final minute = time.hour * 60 + time.minute;
+
+    visitCounts[minute] =
+        (visitCounts[minute] ?? 0) + 1;
+  }
+
+
+  // GET SORTED VISIT TIMESTAMPS
+  final timestamps = visitCounts.keys
+      .map((minute) => minute / 60.0)
+      .toList()
+    ..sort();
+
+
+  // DETERMINE VISIBLE GRAPH WIDTH
+  final double span =
+      (viewportSpan ?? getTodaySpan(timestamps))
+          .clamp(minTodaySpan, maxTodaySpan)
+          .toDouble();
+
+
+  // DETERMINE VISIBLE GRAPH POSITION
+  final double initialStart =
+      getTodayStart(timestamps, span);
+
+  final double visibleStart =
+      (viewportStart ?? initialStart)
+          .clamp(0.0, 24.0 - span)
+          .toDouble();
+
+  final double visibleEnd = visibleStart + span;
+
+  final double xPadding = span / 48;
+
+  final double xInterval = getTodayInterval(span);
+
+
+  // DYNAMIC Y AXIS
+  final int maxCount = visitCounts.isEmpty
+      ? 0
+      : visitCounts.values.reduce(
+          (a, b) => a > b ? a : b,
+        );
+
+  final double maxY = maxCount < 4
+      ? 4.0
+      : maxCount.toDouble() + 1;
+
+  final double yInterval = maxY <= 6
+      ? 1.0
+      : (maxY / 4).ceilToDouble();
+
+
+  // CREATE INDIVIDUAL VISIT BARS
+  final bars = <LineChartBarData>[];
+
+  for (final entry in visitCounts.entries) {
+
+    final x = entry.key / 60.0;
+
+    if (x < visibleStart || x > visibleEnd) {
+      continue;
+    }
+
+    bars.add(
+      LineChartBarData(
+        spots: [
+          FlSpot(x, 0),
+          FlSpot(x, entry.value.toDouble()),
+        ],
+
+        color: colors.primary,
+        barWidth: 6,
+        isCurved: false,
+        isStrokeCapRound: true,
+
+        dotData: const FlDotData(
+          show: false,
+        ),
+      ),
     );
+  }
 
-    final hasData = List<bool>.filled(
-      groupCount,
-      false,
-    );
 
-    // ADD FIREBASE VISITS TO CORRECT GROUP
+  //////////////////////////////////////////INTERACTIVE GRAPH//////////////////////////////////////////
+  return Column(
+    children: [
+
+      LayoutBuilder(
+        builder: (context, constraints) {
+
+          final plotWidth =
+              (constraints.maxWidth - 35)
+                  .clamp(1.0, double.infinity);
+
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+
+            // INITIALIZE GESTURE
+            onScaleStart: (details) {
+
+              final focalFraction =
+                  ((details.localFocalPoint.dx - 35) /
+                      plotWidth)
+                      .clamp(0.0, 1.0)
+                      .toDouble();
+
+              gestureStartSpan = span;
+
+              gestureAnchorX =
+                  visibleStart - xPadding +
+                  focalFraction *
+                  (span + 2 * xPadding);
+            },
+
+
+            // UPDATE ZOOM AND POSITION
+            onScaleUpdate: (details) {
+
+              if (gestureStartSpan == null ||
+                  gestureAnchorX == null) {
+                return;
+              }
+
+              final newSpan =
+                  (gestureStartSpan! / details.scale)
+                      .clamp(minTodaySpan, maxTodaySpan)
+                      .toDouble();
+
+              final focalFraction =
+                  ((details.localFocalPoint.dx - 35) /
+                      plotWidth)
+                      .clamp(0.0, 1.0)
+                      .toDouble();
+
+              final newPadding = newSpan / 48;
+
+              final newStart = gestureAnchorX! +
+                  newPadding -
+                  focalFraction *
+                  (newSpan + 2 * newPadding);
+
+              setState(() {
+
+                viewportSpan = newSpan;
+
+                viewportStart = newStart
+                    .clamp(0.0, 24.0 - newSpan)
+                    .toDouble();
+              });
+            },
+
+
+            // COMPLETE GESTURE
+            onScaleEnd: (details) {
+
+              gestureStartSpan = null;
+              gestureAnchorX = null;
+            },
+
+
+            child: SizedBox(
+              height: 160,
+
+              child: LineChart(
+                LineChartData(
+
+                  minX: visibleStart - xPadding,
+                  maxX: visibleEnd + xPadding,
+
+                  minY: 0,
+                  maxY: maxY,
+
+                  clipData: const FlClipData.all(),
+
+                  // GRID LINES
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: yInterval,
+
+                    getDrawingHorizontalLine: (value) {
+
+                      return FlLine(
+                        color: colors.outlineVariant,
+                        strokeWidth: 1,
+                      );
+                    },
+                  ),
+
+                  borderData: FlBorderData(
+                    show: false,
+                  ),
+
+
+                  // AXIS LABELS
+                  titlesData: FlTitlesData(
+
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: false,
+                      ),
+                    ),
+
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: false,
+                      ),
+                    ),
+
+
+                    // Y AXIS
+                    leftTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 35,
+                        interval: yInterval,
+
+                        getTitlesWidget: (value, meta) {
+
+                          return Text(
+                            value.toInt().toString(),
+
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+
+
+                    // X AXIS
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 22,
+                        interval: xInterval,
+
+                        getTitlesWidget: (value, meta) {
+
+                          if (value < -0.0001 ||
+                              value > 24.0001 ||
+                              value < visibleStart - 0.0001 ||
+                              value > visibleEnd + 0.0001) {
+
+                            return const SizedBox.shrink();
+                          }
+
+                          if ((value / xInterval -
+                              (value / xInterval)
+                                  .round()).abs() > 0.001) {
+
+                            return const SizedBox.shrink();
+                          }
+
+                          return Text(
+                            formatTodayTime(value),
+
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+
+
+                  // VISIT BARS
+                  lineBarsData: bars,
+
+
+                  // TOUCH TOOLTIP
+                  lineTouchData: LineTouchData(
+                    enabled: true,
+
+                    touchTooltipData: LineTouchTooltipData(
+                      fitInsideHorizontally: true,
+                      fitInsideVertically: true,
+
+                      getTooltipItems: (touchedSpots) {
+
+                        return touchedSpots.map((spot) {
+
+                          final minute =
+                              (spot.x * 60).round();
+
+                          final count =
+                              visitCounts[minute] ?? 0;
+
+                          if (spot.y == 0) {
+                            return null;
+                          }
+
+                          return LineTooltipItem(
+                            '${formatTodayTime(spot.x)}\n'
+                            '$count '
+                            '${count == 1 ? 'visit' : 'visits'}',
+
+                            TextStyle(
+                              color: colors.onSurface,
+                              fontSize: 12,
+                            ),
+                          );
+                        }).toList();
+                      },
+                    ),
+                  ),
+                ),
+
+                duration: Duration.zero,
+              ),
+            ),
+          );
+        },
+      ),
+
+
+      const SizedBox(height: 12),
+
+      Center(
+        child: Text(
+          'Swipe to scroll • Pinch to zoom',
+
+          style: TextStyle(
+            fontSize: 11,
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+//////////////////////////////////////////BUILD VISIT GRAPH//////////////////////////////////////////
+Widget _buildVisitGraph(
+  List<DailyLitterVisits> visitData,
+  ColorScheme colors, {
+  List<HourlyLitterVisits> hourlyData = const [],
+}) {
+
+  final isToday = selectedRange == 'Today';
+
+  final int daysPerGroup = selectedRange == '7D'
+      ? 1
+      : selectedRange == '1Y'
+          ? 30
+          : 7;
+
+  final int groupCount = isToday
+      ? 25
+      : (numberOfDays / daysPerGroup).ceil();
+
+
+  // INITIALIZE GRAPH GROUPS
+  final visits = List<int>.filled(
+    groupCount,
+    0,
+  );
+
+  final hasData = List<bool>.filled(
+    groupCount,
+    false,
+  );
+
+
+  if (isToday) {
+
+    // ADD HOURLY VISITS TO CORRECT GROUP
+    for (final visit in hourlyData) {
+
+      if (visit.hour < 0 || visit.hour >= 24) {
+        continue;
+      }
+
+      visits[visit.hour] = visit.visitCount;
+
+      hasData[visit.hour] = visit.visitCount > 0;
+    }
+
+  } else {
+
+    // ADD DAILY VISITS TO CORRECT GROUP
     for (final visit in visitData) {
 
       final dayIndex = _getDayIndex(visit.date);
@@ -346,33 +839,51 @@ class _WeeklyVisitsChartState extends State<WeeklyVisitsChart> {
 
       hasData[groupIndex] = true;
     }
+  }
 
-    // GENERATE DATE LABELS
-    final labels = List.generate(
-      groupCount,
-      (index) {
 
-        final date = DateTime(
-          startDate.year,
-          startDate.month,
-          startDate.day + (index * daysPerGroup),
-        );
+  // GENERATE X AXIS LABELS
+  final labels = List.generate(
+    groupCount,
+    (index) {
 
-        return _formatDateLabel(date);
-      },
-    );
+      // TODAY: DISPLAY TIME OF DAY
+      if (isToday) {
+
+        final hour = index % 24;
+
+        final displayHour =
+            hour % 12 == 0 ? 12 : hour % 12;
+
+        return '$displayHour${hour < 12 ? 'AM' : 'PM'}';
+      }
+
+      // HISTORICAL DATE LABELS
+      final date = DateTime(
+        startDate.year,
+        startDate.month,
+        startDate.day + (index * daysPerGroup),
+      );
+
+      return _formatDateLabel(date);
+    },
+  );
+
 
     // DYNAMIC Y AXIS
     final maxValue = visits.reduce(
       (a, b) => a > b ? a : b,
     );
 
-    final double interval = maxValue <= 10
-        ? 2.0
-        : (maxValue / 4).ceilToDouble();
+    final double interval = isToday && maxValue <= 5
+        ? 1.0
+        : maxValue <= 10
+            ? 2.0
+            : (maxValue / 4).ceilToDouble();
 
-    final double maxY =
-        ((maxValue / interval).ceil() + 1) * interval;
+    final double maxY = maxValue == 0
+        ? (isToday ? 4.0 : 6.0)
+        : ((maxValue / interval).ceil() + 1) * interval;
 
 
     //////////////////////////////////////////BAR GRAPH//////////////////////////////////////////
@@ -460,6 +971,12 @@ class _WeeklyVisitsChartState extends State<WeeklyVisitsChart> {
                     return const SizedBox.shrink();
                   }
 
+                  // TODAY: DISPLAY LABELS EVERY 6 HOURS
+                  if (isToday && index % 6 != 0) {
+
+                    return const SizedBox.shrink();
+                  }
+
                   // REDUCE LABEL CROWDING
                   if ((selectedRange == '7D' ||
                       selectedRange == '90D' ||
@@ -496,12 +1013,16 @@ class _WeeklyVisitsChartState extends State<WeeklyVisitsChart> {
 
                     toY: visits[index].toDouble(),
 
-                    width: selectedRange == '90D' ||
-                           selectedRange == '1Y'
-                        ? 10
-                        : 18,
+                    width: isToday
+                      ? 6
+                      : selectedRange == '90D' ||
+                        selectedRange == '1Y'
+                          ? 10
+                          : 18,
 
-                    color: colors.primary,
+                    color: isToday && index == 24
+                      ? Colors.transparent
+                      : colors.primary,
 
                     borderRadius:
                         const BorderRadius.only(
@@ -537,7 +1058,12 @@ class _WeeklyVisitsChartState extends State<WeeklyVisitsChart> {
                 }
 
                 return BarTooltipItem(
-                  '${visits[groupIndex]} visits',
+                  isToday
+                      ? '${labels[groupIndex]}\n'
+                        '${visits[groupIndex]} '
+                        '${visits[groupIndex] == 1 ? 'visit' : 'visits'}'
+                      : '${visits[groupIndex]} '
+                        '${visits[groupIndex] == 1 ? 'visit' : 'visits'}',
 
                   TextStyle(
                     color: colors.onSurface,
@@ -577,10 +1103,10 @@ class _WeeklyVisitsChartState extends State<WeeklyVisitsChart> {
 
       final ranges = {
         if (includeToday) 'Today': 'Today',
-        '7D': 'Last 7 days',
-        '30D': 'Last 30 days',
-        '90D': 'Last 90 days',
-        '1Y': 'Last year',
+        '7D': 'Last 7 Days',
+        '30D': 'Last 30 Days',
+        '90D': 'Last 90 Days',
+        '1Y': 'Last Year',
       };
 
       return DropdownButton<String>(
@@ -703,7 +1229,7 @@ class _CurrentStatusCardState extends State<CurrentStatusCard> {
 
     if (value == null) return '—';
 
-    return value.toStringAsFixed(1);
+    return value.toStringAsFixed(0);
   }
 
   //////////////////////////////////////////BUILD CARD//////////////////////////////////////////
@@ -944,6 +1470,10 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
   late DateTime endDate;
 
   int numberOfDays = 7;
+  double? viewportStart;
+  double? viewportSpan;
+  double? gestureStartSpan;
+  double? gestureAnchorX;
 
   //////////////////////////////////////////INITIALIZE GRAPH//////////////////////////////////////////
   @override
@@ -991,12 +1521,15 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
         numberOfDays = 7;
     }
 
-    // START OF SELECTED PERIOD
-    startDate = DateTime(
-      now.year,
-      now.month,
-      now.day - (numberOfDays - 1),
-    );
+    // LOAD HISTORY INDEPENDENTLY OF THE VISIBLE WINDOW
+    // RESET GRAPH VIEWPORT
+    viewportStart = null;
+    viewportSpan = null;
+    gestureStartSpan = null;
+    gestureAnchorX = null;
+    startDate = selectedRange == 'Today'
+        ? DateTime(now.year, now.month, now.day)
+        : DateTime(2020);
 
     // END OF TODAY
     endDate = DateTime(
@@ -1048,7 +1581,7 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
     switch (selectedRange) {
 
       case 'Today':
-        return 4;
+        return 1;
 
       case '30D':
         return 7;
@@ -1182,38 +1715,38 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
                   snapshot.data ?? [];
 
               // NO WEIGHT MEASUREMENTS
-              if (measurements.isEmpty) {
+              // if (measurements.isEmpty) {
 
-                return SizedBox(
-                  height: 160,
+              //   return SizedBox(
+              //     height: 160,
 
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment:
-                          MainAxisAlignment.center,
+              //     child: Center(
+              //       child: Column(
+              //         mainAxisAlignment:
+              //             MainAxisAlignment.center,
 
-                      children: [
+              //         children: [
 
-                        Icon(
-                          Icons.monitor_weight_outlined,
-                          size: 35,
-                          color: colors.primary,
-                        ),
+              //           Icon(
+              //             Icons.monitor_weight_outlined,
+              //             size: 35,
+              //             color: colors.primary,
+              //           ),
 
-                        const SizedBox(height: 10),
+              //           const SizedBox(height: 10),
 
-                        Text(
-                          'No weight data available',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }
+              //           Text(
+              //             'No weight data available',
+              //             style: TextStyle(
+              //               fontSize: 14,
+              //               color: colors.onSurfaceVariant,
+              //             ),
+              //           ),
+              //         ],
+              //       ),
+              //     ),
+              //   );
+              // }
 
               // DISPLAY WEIGHT GRAPH
               return _buildWeightGraph(
@@ -1236,7 +1769,7 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
     // CREATE GRAPH POINTS
     final List<FlSpot> spots;
 
-    if (selectedRange == '7D') {
+    if (selectedRange != 'Today') {
 
       // GROUP MEASUREMENTS BY LOCAL CALENDAR DAY
       final totals = <int, double>{};
@@ -1259,7 +1792,7 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
 
         final dayIndex = day.difference(firstDay).inDays;
 
-        if (dayIndex < 0 || dayIndex >= 7) continue;
+        if (dayIndex < 0) continue;
 
         totals[dayIndex] =
           (totals[dayIndex] ?? 0) +
@@ -1279,7 +1812,7 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
 
     } else {
 
-      // TODAY AND LONGER RANGES: INDIVIDUAL MEASUREMENTS
+      // TODAY: INDIVIDUAL MEASUREMENTS
       spots = measurements.map((measurement) {
         return FlSpot(
           _getMeasurementX(measurement.timestamp),
@@ -1289,8 +1822,100 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
         ..sort((a, b) => a.x.compareTo(b.x));
     }
 
+    // VISIBLE WINDOW AND SCROLL LIMITS
+    final isToday = selectedRange == 'Today';
+    final hasMeasurements = spots.isNotEmpty;
+
+    final today = endDate.toLocal();
+
+    final historyEnd = DateTime.utc(
+      today.year,
+      today.month,
+      today.day,
+    ).difference(
+      DateTime.utc(
+        startDate.year,
+        startDate.month,
+        startDate.day,
+      ),
+    ).inDays + 1.0;
+
+    final double domainEnd = isToday
+        ? 24.0
+        : historyEnd;
+
+    // DETERMINE VISIBLE GRAPH WIDTH
+    final todayTimestamps = isToday
+        ? spots.map((spot) => spot.x).toList()
+        : <double>[];
+
+    final double span = isToday
+        ? (viewportSpan ?? getTodaySpan(todayTimestamps))
+            .clamp(minTodaySpan, maxTodaySpan)
+            .toDouble()
+        : numberOfDays.toDouble();
+
+    // DETERMINE SCROLL BOUNDARIES
+    final double domainStart = isToday
+        ? 0.0
+        : !hasMeasurements
+            ? domainEnd - span
+            : (spots.first.x.floorToDouble() < domainEnd - span
+                ? spots.first.x.floorToDouble()
+                : domainEnd - span);
+
+    final double latestStart = domainEnd - span;
+
+    final double initialStart = isToday
+      ? getTodayStart(todayTimestamps, span)
+      : latestStart;
+
+    final double visibleStart =
+        (viewportStart ?? initialStart)
+            .clamp(domainStart, latestStart)
+            .toDouble();
+
+    final double visibleEnd = visibleStart + span;
+    
+    // ADD HORIZONTAL SPACING TO GRAPH
+    final double xPadding = selectedRange == '1Y'
+        ? 15.0
+        : span / 48;
+
+    final double xInterval = isToday
+      ? getTodayInterval(span)
+      : selectedRange == '1Y'
+          ? 1.0
+          : _getXInterval();
+
+    // DETERMINE Y AXIS BOUNDARIES
+    final double minY;
+    final double maxY;
+    final double yInterval;
+
+    if (spots.isEmpty) {
+
+      // DEFAULT Y AXIS WHEN NO DATA IS AVAILABLE
+      if (weightUnit == 'g') {
+
+        minY = 3500.0;
+        maxY = 5500.0;
+        yInterval = 500.0;
+
+      } else {
+
+        minY = 8.0;
+        maxY = 12.0;
+        yInterval = 1.0;
+
+      }
+
+    } else {
+
     // GET MINIMUM AND MAXIMUM PLOTTED WEIGHTS
-    final weightData = spots.map((spot) => spot.y).toList();
+    final weightData = spots.map(
+      (spot) => spot.y,
+    ).toList();
 
     final minWeight =
         weightData.reduce((a, b) => a < b ? a : b);
@@ -1301,17 +1926,53 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
     // DYNAMIC Y AXIS
     final weightRange = maxWeight - minWeight;
 
-    final padding = weightRange > 0.8
-        ? weightRange * 0.15
-        : 0.2;
+    final minimumPadding =
+        weightUnit == 'g' ? 100.0 : 0.2;
 
-    final minY = (minWeight - padding)
+    final padding = weightRange * 0.15 > minimumPadding
+        ? weightRange * 0.15
+        : minimumPadding;
+
+    // CALCULATE PADDED WEIGHT RANGE
+    final lowerBound = (minWeight - padding)
         .clamp(0.0, double.infinity)
         .toDouble();
 
-    final maxY = maxWeight + padding;
+    final upperBound = maxWeight + padding;
 
-    final yInterval = (maxY - minY) / 4;
+    // DETERMINE IDEAL LABEL INTERVAL
+    final rawInterval =
+        (upperBound - lowerBound) / 4;
+
+    // SELECT A CLEAN, READABLE INTERVAL
+    final intervals = <double>[
+      0.1, 0.2, 0.5,
+      1, 2, 5,
+      10, 20, 50,
+      100, 200, 500,
+      1000, 2000, 5000,
+      10000, 20000, 50000,
+    ];
+
+    yInterval = intervals.firstWhere(
+      (interval) => interval >= rawInterval,
+      orElse: () => rawInterval.ceilToDouble(),
+    );
+
+    // ALIGN AXIS BOUNDARIES WITH INTERVALS
+    minY = (lowerBound / yInterval).floor() * yInterval;
+
+    maxY = (upperBound / yInterval).ceil() * yInterval;
+
+  }
+
+
+
+    final visibleSpots = spots.where((s) => s.x >= visibleStart && s.x <= visibleEnd).toList();
+    final before = spots.where((s) => s.x < visibleStart);
+    final after = spots.where((s) => s.x > visibleEnd);
+    if (before.isNotEmpty) visibleSpots.insert(0, before.last);
+    if (after.isNotEmpty) visibleSpots.add(after.first);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1329,19 +1990,140 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
         const SizedBox(height: 8),
 
         // LINE GRAPH
-        SizedBox(
+        LayoutBuilder(
+          builder: (context, constraints) => GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            // HISTORICAL RANGES: EXISTING HORIZONTAL SCROLLING
+            onHorizontalDragUpdate: isToday
+                ? null
+                : (details) {
+
+                    final plotWidth =
+                        (constraints.maxWidth - 35)
+                            .clamp(1.0, double.infinity);
+
+                    setState(() {
+
+                      viewportStart = (visibleStart -
+                          details.delta.dx *
+                          (span + 2 * xPadding) / plotWidth)
+                          .clamp(domainStart, latestStart)
+                          .toDouble();
+                    });
+                  },
+
+
+            // TODAY: INITIALIZE ZOOM OR PAN GESTURE
+            onScaleStart: !isToday
+                ? null
+                : (details) {
+
+                    final plotWidth =
+                        (constraints.maxWidth - 35)
+                            .clamp(1.0, double.infinity);
+
+                    final focalFraction =
+                        ((details.localFocalPoint.dx - 35) /
+                            plotWidth)
+                            .clamp(0.0, 1.0)
+                            .toDouble();
+
+                    gestureStartSpan = span;
+
+                    gestureAnchorX =
+                        visibleStart - xPadding +
+                        focalFraction * (span + 2 * xPadding);
+                  },
+
+
+            // TODAY: UPDATE ZOOM AND HORIZONTAL POSITION
+            onScaleUpdate: !isToday
+                ? null
+                : (details) {
+
+                    if (gestureStartSpan == null ||
+                        gestureAnchorX == null) {
+                      return;
+                    }
+
+                    final plotWidth =
+                        (constraints.maxWidth - 35)
+                            .clamp(1.0, double.infinity);
+
+                    final newSpan =
+                        (gestureStartSpan! / details.scale)
+                            .clamp(minTodaySpan, maxTodaySpan)
+                            .toDouble();
+
+                    final focalFraction =
+                        ((details.localFocalPoint.dx - 35) /
+                            plotWidth)
+                            .clamp(0.0, 1.0)
+                            .toDouble();
+
+                    final newPadding = newSpan / 48;
+
+                    final newStart = gestureAnchorX! +
+                        newPadding -
+                        focalFraction * (newSpan + 2 * newPadding);
+
+                    setState(() {
+
+                      viewportSpan = newSpan;
+
+                      viewportStart = newStart
+                          .clamp(0.0, 24.0 - newSpan)
+                          .toDouble();
+                    });
+                  },
+
+
+            // TODAY: COMPLETE GESTURE
+            onScaleEnd: !isToday
+                ? null
+                : (details) {
+
+                    gestureStartSpan = null;
+                    gestureAnchorX = null;
+                  },
+            child: SizedBox(
           height: 160,
 
           child: LineChart(
             LineChartData(
 
-              minX: 0,
-              maxX: selectedRange == 'Today'
-                  ? 24
-                  : numberOfDays.toDouble(),
+              minX: visibleStart - xPadding,
+              maxX: visibleEnd + xPadding,
+              clipData: const FlClipData.all(),
 
               minY: minY,
               maxY: maxY,
+
+              // TOUCH TOOLTIP
+              lineTouchData: LineTouchData(
+                enabled: true,
+
+                touchTooltipData: LineTouchTooltipData(
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+
+                  getTooltipItems: (touchedSpots) {
+                    return touchedSpots.map((spot) {
+
+                      return LineTooltipItem(
+                        '${spot.y.toStringAsFixed(weightUnit == 'g' ? 0 : 1)} $weightUnit',
+
+                        TextStyle(
+                          color: colors.primary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      );
+
+                    }).toList();
+                  },
+                ),
+              ),
 
               // GRID LINES
               gridData: FlGridData(
@@ -1381,13 +2163,18 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
                 leftTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
-                    reservedSize: 40,
+                    reservedSize: 35,
                     interval: yInterval,
+
+                    minIncluded: false,
+                    maxIncluded: false,
 
                     getTitlesWidget: (value, meta) {
 
                       return Text(
-                        value.toStringAsFixed(weightUnit == 'g' ? 0 : 1),
+                        value.toStringAsFixed(
+                          weightUnit == 'g' ? 0 : 1,
+                        ),
 
                         style: TextStyle(
                           fontSize: 10,
@@ -1403,28 +2190,61 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
                   sideTitles: SideTitles(
                     showTitles: true,
                     reservedSize: 22,
-                    interval: _getXInterval(),
+                    interval: xInterval,
 
                     getTitlesWidget: (value, meta) {
 
-                      // TODAY: SHOW TIME OF DAY FROM MIDNIGHT TO MIDNIGHT
-                      if (selectedRange == 'Today') {
-                        if (value < 0 || value > 24) {
+                      // TODAY: ADAPTIVE TIME LABELS
+                      if (isToday) {
+
+                        if (value < -0.0001 ||
+                            value > 24.0001 ||
+                            value < visibleStart - 0.0001 ||
+                            value > visibleEnd + 0.0001) {
+
                           return const SizedBox.shrink();
                         }
 
-                        final hour = value.toInt();
+                        if ((value / xInterval -
+                            (value / xInterval).round()).abs() > 0.001) {
 
-                        final label = hour == 0 || hour == 24
-                            ? '12AM'
-                            : hour == 12
-                                ? '12PM'
-                                : hour < 12
-                                    ? '${hour}AM'
-                                    : '${hour - 12}PM';
+                          return const SizedBox.shrink();
+                        }
 
                         return Text(
-                          label,
+                          formatTodayTime(value),
+
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        );
+                      }
+
+                      // YEARLY VIEW: DISPLAY LABELS RELATIVE TO VISIBLE WINDOW
+                      if (selectedRange == '1Y') {
+
+                        final firstVisibleDay = visibleStart.ceil();
+                        final dayIndex = value.round();
+                        final relativeDay = dayIndex - firstVisibleDay;
+
+                        // DISPLAY LABELS EVERY 60 DAYS
+                        if ((value - dayIndex).abs() > 0.001 ||
+                            relativeDay < 0 ||
+                            relativeDay > 360 ||
+                            relativeDay % 60 != 0) {
+
+                          return const SizedBox.shrink();
+                        }
+
+                        final date = DateTime(
+                          startDate.year,
+                          startDate.month,
+                          startDate.day + dayIndex,
+                        );
+
+                        return Text(
+                          _formatDateLabel(date),
                           style: TextStyle(
                             fontSize: 10,
                             color: colors.onSurfaceVariant,
@@ -1434,7 +2254,8 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
 
                       // ONLY DISPLAY DATES IN RANGE
                       if (value < 0 ||
-                          value >= numberOfDays) {
+                          value >= domainEnd ||
+                          (value - value.round()).abs() > 0.001) {
 
                         return const SizedBox.shrink();
                       }
@@ -1462,9 +2283,10 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
               // GRAPH LINE
               lineBarsData: [
 
-                LineChartBarData(
+                if (visibleSpots.isNotEmpty)
+                  LineChartBarData(
 
-                  spots: spots,
+                  spots: visibleSpots,
 
                   isCurved: true,
 
@@ -1504,8 +2326,32 @@ class _WeightTrendCardState extends State<WeightTrendCard> {
                 ),
               ],
             ),
+            duration: Duration.zero,
           ),
         ),
+          ),
+        ),
+
+        // TODAY GRAPH INTERACTION INSTRUCTIONS
+        if (isToday) ...[
+
+          const SizedBox(height: 12),
+
+          Center(
+            child: Text(
+              'Swipe to scroll • Pinch to zoom',
+
+              style: TextStyle(
+                fontSize: 11,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
+
+        if (!isToday && latestStart > domainStart) ...[
+          const SizedBox(height: 12),
+        ],
       ],
     );
   }

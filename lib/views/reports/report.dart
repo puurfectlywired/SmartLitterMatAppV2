@@ -132,7 +132,7 @@ class _ReportPageState extends State<ReportPage> {
   //////////////////////////////////////////GENERATE PDF//////////////////////////////////////////
   Future<void> _generatePdf() async {
 
-    try {
+    try { 
 
       // USE THE SAME REPORT DATA AS THE PAGE
       final report = await reportFuture;
@@ -162,7 +162,11 @@ class _ReportPageState extends State<ReportPage> {
       // OPEN SHARE / SAVE OPTIONS
       await CatReportPdfService.sharePdf(
         pdfBytes: pdfBytes,
-        fileName: '${catName}_Health_Report.pdf',
+        fileName: CatReportPdfService.generateFileName(
+          catName: catName,
+          startDate: widget.startDate,
+          endDate: widget.endDate,
+        ),
       );
 
     } catch (e) {
@@ -352,6 +356,7 @@ Future<void> _saveReport(CatReportData data) async {
             child: Column(
               children: [
 
+                // CAT PROFILE IMAGE
                 Container(
                   width: 75,
                   height: 75,
@@ -361,10 +366,26 @@ Future<void> _saveReport(CatReportData data) async {
                     shape: BoxShape.circle,
                   ),
 
-                  child: Icon(
-                    Icons.pets_rounded,
-                    size: 40,
-                    color: colors.primary,
+                  child: ClipOval(
+                    child: widget.cat.imagePath != null &&
+                            widget.cat.imagePath!.isNotEmpty
+                        ? Image.network(
+                            widget.cat.imagePath!,
+                            fit: BoxFit.cover,
+
+                            errorBuilder: (context, error, stackTrace) {
+                              return Icon(
+                                Icons.pets_rounded,
+                                size: 40,
+                                color: colors.primary,
+                              );
+                            },
+                          )
+                        : Icon(
+                            Icons.pets_rounded,
+                            size: 40,
+                            color: colors.primary,
+                          ),
                   ),
                 ),
 

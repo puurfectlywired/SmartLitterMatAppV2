@@ -194,7 +194,7 @@ class _BlePairingPageState extends State<BlePairingPage> {
     }
 
     // THE PI CURRENTLY ACCEPTS ONLY THESE CAT NAMES
-    const supportedCats = {'zeusu', 'okja', 'kujza'};
+    const supportedCats = {'zeusu', 'okja', 'kujza', 'symposium test'};
 
     if (!supportedCats.contains(
         widget.cat.name.trim().toLowerCase())) {

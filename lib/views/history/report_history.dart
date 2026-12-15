@@ -314,6 +314,15 @@ class _ReportHistoryPageState extends State<ReportHistoryPage> {
 
     final colors = Theme.of(context).colorScheme;
 
+    // RETRIEVE CAT PROFILE IMAGE
+    final matchingProfiles = catProfiles.where(
+      (cat) => cat.id == report.catId,
+    );
+
+    final imagePath = matchingProfiles.isNotEmpty
+        ? matchingProfiles.first.imagePath
+        : null;
+
     return InkWell(
       borderRadius: BorderRadius.circular(25),
 
@@ -360,7 +369,7 @@ class _ReportHistoryPageState extends State<ReportHistoryPage> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
 
-            // REPORT ICON
+            // CAT PROFILE IMAGE
             Container(
               width: 55,
               height: 55,
@@ -370,13 +379,28 @@ class _ReportHistoryPageState extends State<ReportHistoryPage> {
                 shape: BoxShape.circle,
               ),
 
-              child: Icon(
-                Icons.description_outlined,
-                color: colors.primary,
-                size: 28,
+              child: ClipOval(
+                child: imagePath != null && imagePath.isNotEmpty
+                    ? Image.network(
+                        imagePath,
+                        fit: BoxFit.cover,
+
+                        errorBuilder: (context, error, stackTrace) {
+                          return Icon(
+                            Icons.description_outlined,
+                            color: colors.primary,
+                            size: 28,
+                          );
+                        },
+                      )
+                    : Icon(
+                        Icons.description_outlined,
+                        color: colors.primary,
+                        size: 28,
+                      ),
               ),
             ),
-
+            
             const SizedBox(width: 15),
 
             // REPORT INFORMATION

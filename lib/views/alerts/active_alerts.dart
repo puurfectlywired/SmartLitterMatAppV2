@@ -936,7 +936,7 @@ class _AlertsPageState extends State<AlertsPage> {
             // CAPTURED IDENTIFICATION IMAGE
             _buildIdImage(alert),
 
-            const SizedBox(height: 15),
+            const SizedBox(height: 10),
 
 
             // RECORDED WEIGHT

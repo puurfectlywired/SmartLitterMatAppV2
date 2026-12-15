@@ -39,7 +39,6 @@ class LitterVisit {
   }
 }
 
-
 //////////////////////////////////////////DAILY LITTER VISITS MODEL//////////////////////////////////////////
 class DailyLitterVisits {
 
@@ -48,6 +47,18 @@ class DailyLitterVisits {
 
   const DailyLitterVisits({
     required this.date,
+    required this.visitCount,
+  });
+}
+
+//////////////////////////////////////////HOURLY LITTER VISITS MODEL//////////////////////////////////////////
+class HourlyLitterVisits {
+
+  final int hour;
+  final int visitCount;
+
+  const HourlyLitterVisits({
+    required this.hour,
     required this.visitCount,
   });
 }

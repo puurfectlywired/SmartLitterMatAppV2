@@ -272,6 +272,72 @@ class LitterVisitService {
     });
   }
 
+  //////////////////////////////////////////WATCH INDIVIDUAL VISIT HISTORY//////////////////////////////////////////
+  static Stream<List<LitterVisit>>
+      watchIndividualVisits({
+    required String catId,
+    required DateTime startDate,
+    required DateTime endDate,
+  }) {
+
+    return _dateRangeQuery(
+      catId: catId,
+      startDate: startDate,
+      endDate: endDate,
+    ).snapshots().map((snapshot) {
+
+      return snapshot.docs
+          .map((doc) => LitterVisit.fromFirestore(doc))
+          .where((visit) => visit.visit)
+          .toList();
+
+    });
+  }
+
+  //////////////////////////////////////////WATCH HOURLY VISIT HISTORY//////////////////////////////////////////
+  static Stream<List<HourlyLitterVisits>>
+      watchHourlyVisitHistory({
+    required String catId,
+    required DateTime date,
+  }) {
+
+    return _dateRangeQuery(
+      catId: catId,
+      startDate: date,
+      endDate: date,
+    ).snapshots().map((snapshot) {
+
+      // INITIALIZE ALL 24 HOURS
+      final hourlyCounts = List<int>.filled(24, 0);
+
+      // COUNT INDIVIDUAL VISITS
+      for (final doc in snapshot.docs) {
+
+        final visit = LitterVisit.fromFirestore(doc);
+
+        // ONLY COUNT CONFIRMED VISITS
+        if (!visit.visit) {
+          continue;
+        }
+
+        // CONVERT TIMESTAMP TO LOCAL TIME
+        final localTimestamp = visit.timestamp.toLocal();
+
+        // ADD VISIT TO CORRECT HOUR
+        hourlyCounts[localTimestamp.hour]++;
+      }
+
+      // CONVERT HOURLY COUNTS INTO MODEL OBJECTS
+      return List.generate(24, (hour) {
+
+        return HourlyLitterVisits(
+          hour: hour,
+          visitCount: hourlyCounts[hour],
+        );
+
+      });
+    });
+  }
 
   //////////////////////////////////////////GET TODAY'S VISIT COUNT//////////////////////////////////////////
   static Future<int?> getTodayVisitCount(

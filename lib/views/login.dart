@@ -32,6 +32,7 @@ class _LoginPageState extends State<LoginPage> {
   bool invalidLogin = false;
   bool isLoggingIn = false;
   bool passwordVisible = false;
+  bool isResettingPassword = false;
   String errorMessage = 'Invalid email or password';
 
   // VALIDATE EMAIL FORMAT
@@ -138,6 +139,70 @@ Future<void> login() async {
     }
   }
 }
+
+  //////////////////////////////////////////FORGOT PASSWORD//////////////////////////////////////////
+  Future<void> _forgotPassword() async {
+
+    if (isLoggingIn || isResettingPassword) return;
+
+    final email = emailController.text.trim();
+
+    // VERIFY EMAIL ADDRESS HAS BEEN ENTERED
+    if (email.isEmpty || !isValidEmail(email)) {
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please enter a valid email address.',
+          ),
+        ),
+      );
+
+      return;
+    }
+
+    setState(() {
+      isResettingPassword = true;
+    });
+
+    try {
+
+      // SEND PASSWORD RESET EMAIL
+      await FirebaseAuth.instance.sendPasswordResetEmail(
+        email: email,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Password reset email sent.',
+          ),
+        ),
+      );
+
+    } on FirebaseAuthException catch (e) {
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.message ?? 'Could not send reset email.',
+          ),
+        ),
+      );
+
+    } finally {
+
+      if (mounted) {
+        setState(() {
+          isResettingPassword = false;
+        });
+      }
+    }
+  }
 
   //dispose controllers
   @override
@@ -290,8 +355,30 @@ Future<void> login() async {
                 ),
               ),
 
+              // FORGOT PASSWORD
+              SizedBox(
+                width: 300,
 
-              SizedBox(height: 30),
+                child: Align(
+                  alignment: Alignment.centerRight,
+
+                  child: TextButton(
+                    onPressed: isLoggingIn || isResettingPassword
+                        ? null
+                        : _forgotPassword,
+
+                    child: Text(
+                      'Forgot password?',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 30),
 
               //invalid login message
               if (invalidLogin)
@@ -308,7 +395,6 @@ Future<void> login() async {
 
               if (invalidLogin)
                 const SizedBox(height: 30),
-
               
               // LOGIN BUTTON
               SizedBox(

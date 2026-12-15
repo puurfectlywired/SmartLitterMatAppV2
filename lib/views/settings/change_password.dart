@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-import '../../../widgets/app_bar.dart';
+import '../../widgets/app_bar.dart';
 
 ////////////////////////////////////////////CHANGE PASSWORD PAGE//////////////////////////////////////////
 class ChangePasswordPage extends StatefulWidget {
@@ -295,62 +295,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                     ),
                   ),
 
-                  //const SizedBox(height: 15),
-
-                  // FORGOT PASSWORD
-                  Align(
-                    alignment: Alignment.centerRight,
-
-                    child: TextButton(
-                      onPressed: isSaving
-                          ? null
-                          : () async {
-                              final user =
-                                  FirebaseAuth.instance.currentUser;
-
-                              if (user?.email == null) return;
-
-                              try {
-                                await FirebaseAuth.instance
-                                    .sendPasswordResetEmail(
-                                  email: user!.email!,
-                                );
-
-                                if (!context.mounted) return;
-
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'Password reset email sent.',
-                                    ),
-                                  ),
-                                );
-
-                              } on FirebaseAuthException catch (e) {
-                                if (!context.mounted) return;
-
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      e.message ??
-                                          'Could not send reset email.',
-                                    ),
-                                  ),
-                                );
-                              }
-                            },
-
-                      child: Text(
-                        'Forgot password?',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: colors.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 35),
+                  const SizedBox(height: 60),
 
                   ////////////////////////////////////////////NEW PASSWORD//////////////////////////////////////////
 

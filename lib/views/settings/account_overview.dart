@@ -4,7 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 //views
-import '../profiles_user/general/change_password.dart';
+import 'change_password.dart';
 import '../profiles_user/general/edit_user_profile.dart';
 
 //services
